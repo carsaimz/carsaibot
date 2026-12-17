@@ -15,6 +15,8 @@ const {
 const pino = require('pino');
 const readline = require('readline');
 const { verticalLog } = require('./lib/utils');
+const botstate = require('./lib/botstate');
+const stats = require('./lib/stats');
 const config = require('./configuration');
 
 const SESSION_PATH = './lib/session_data';
@@ -70,6 +72,23 @@ async function startSocket() {
     });
 
     sock.ev.on('creds.update', saveCreds);
+
+    // Estado partilhado para o painel web: QR + status da conexão
+    sock.ev.on('connection.update', (update) => {
+        const { connection, qr } = update;
+        if (qr) {
+            botstate.setQr(qr);
+            stats.pushLog('info', 'QR de pareamento gerado — escaneie pelo painel web');
+            verticalLog({ event: 'PAREAMENTO', text: 'QR gerado. Escaneie pelo painel web ou terminal.' });
+        }
+        if (connection === 'connecting') botstate.setStatus('conectando');
+        if (connection === 'open') {
+            const user = sock.user ? { id: sock.user.id, name: sock.user.name || '' } : null;
+            botstate.setStatus('conectado', { user });
+            stats.pushLog('success', `WhatsApp conectado: ${user ? user.id.split(':')[0] : '?'}`);
+        }
+        if (connection === 'close') botstate.setStatus('reconectando');
+    });
 
     // Sem sessão registrada: solicita código de pareamento por número
     if (!sock.authState?.creds?.registered) {

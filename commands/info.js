@@ -28,8 +28,10 @@ module.exports = {
 🔧 *Bot:* ${config.botName} (cbot) v${config.versao}
 👤 *Desenvolvedor:* CarsaiDev
 🏢 *Organização:* Carsai Mozambique
-🌐 *Site:* https://carsaimz.site
+🌐 *Site:* ${config.siteOficial}
+🔗 *Hub:* ${config.siteSecundario}
 📦 *GitHub:* github.com/carsaimz/carsaibot
+🚀 *Painel:* ${config.dashboard.publicUrl}
 
 💻 *Sistema:*
 🖥️ *Plataforma:* ${os.type()} ${os.release()}
@@ -38,8 +40,9 @@ module.exports = {
 💾 *Memória:* ${memoriaUsada}MB / ${memoriaTotal}MB (${usoMemoria}%)
 ⚙️ *Node.js:* ${process.version}
 ⏱️ *Uptime:* ${uptimeMin} min
-🛡️ *Anti-ban:* fila de envio + delays ativos
-👥 *Grupos:* só responde onde é admin${footer()}`;
+🛡️ *Anti-ban:* fila de envio + delays ${(config.messageDelay / 1000).toFixed(1)}-${((config.messageDelay + config.messageJitter) / 1000).toFixed(1)}s com "Digitando"
+👥 *Grupos:* só responde onde é admin
+📢 *Canais:* funciona em canais/comunidades onde é admin${footer()}`;
 
         await sock.sendMessage(fromJid, { text: infoTexto }, { quoted: msg });
     }

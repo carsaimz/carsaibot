@@ -38,7 +38,10 @@ module.exports = {
 
     // Créditos de desenvolvimento (aparecem nos menus e respostas)
     creditos: env('CREDITS', 'CarsaiDev'),
-    siteOficial: 'https://carsaimz.site',
+
+    // Links oficiais do ecossistema CarsaiDev
+    siteOficial: 'https://carsaidev.vercel.app',
+    siteSecundario: 'https://carssimz.vercel.app',
     repoOficial: 'https://github.com/carsaimz/carsaibot',
 
     // ===================== NÚMEROS =====================
@@ -65,11 +68,12 @@ module.exports = {
     // ===================== PROTEÇÃO CONTRA BANIMENTO =====================
     // Atraso (ms) entre cada mensagem enviada pelo bot. Enviar muitas
     // mensagens em sequência rápida é o principal motivo de ban.
-    // Padrão: 2000ms + jitter aleatório de até 1500ms.
-    messageDelay: envInt('MESSAGE_DELAY', 2000),
+    // Durante TODO o atraso o bot mostra "Digitando..." (parece humano).
+    // Padrão: 5000ms + jitter aleatório de até 5000ms => 5 a 10 segundos.
+    messageDelay: envInt('MESSAGE_DELAY', 5000),
 
     // Jitter máximo (ms) somado ao atraso, para tornar o envio menos robótico
-    messageJitter: envInt('MESSAGE_JITTER', 1500),
+    messageJitter: envInt('MESSAGE_JITTER', 5000),
 
     // Intervalo mínimo (ms) entre comandos do MESMO usuário (anti-spam).
     // O dono do bot é sempre ignorado nesta regra.
@@ -93,12 +97,28 @@ module.exports = {
     // consultar groupMetadata a cada mensagem recebida.
     adminCacheTTL: envInt('ADMIN_CACHE_TTL', 600),
 
+    // ===================== CANAIS E COMUNIDADES =====================
+    // Se true, o bot também responde comandos em Canais (newsletter) em que
+    // é admin, e o dono pode publicar nos canais registados via !postcanal.
+    // Comunidades funcionam por defeito (grupos ligados onde é admin).
+    allowNewsletters: envBool('ALLOW_CHANNELS', true),
+
     // Fuso horário usado nos logs e mensagens de horário
     timezone: env('BOT_TIMEZONE', 'Africa/Maputo'),
 
     // ===================== ATIVAÇÃO =====================
     // Chave validada em lib/system.js. Pode ser sobrescrita por env.
     activationKey: env('ACTIVATION_KEY', 'cbot-12345'),
+
+    // ===================== PAINEL WEB (DASHBOARD) =====================
+    // Inicia automaticamente junto com o bot, no mesmo processo.
+    // Na plataforma freesrv/wispbyte o subdomínio abaixo aponta para a porta.
+    dashboard: {
+        enabled: envBool('DASHBOARD', true),
+        port: envInt('PORT', 3000),
+        password: env('DASH_PASSWORD', 'carsaidev'),
+        publicUrl: env('DASHBOARD_URL', 'https://carsaibot.freesrv.com'),
+    },
 
     // ===================== APIS EXTERNAS =====================
 

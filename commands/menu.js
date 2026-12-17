@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
 const { footer, pagamentosText } = require('../lib/utils');
+const { sendImageButtons } = require('../lib/buttons');
 
 // Carregar todos os comandos do diretório commands/
 let loadedCommands = [];
@@ -191,14 +192,22 @@ module.exports = {
 `;
         menuText += pagamentosText();
 
+        // Botões de atalho (nativos -> clássicos -> texto, com fallback automático)
+        const botoesMenu = [
+            { id: 'cmd:ping', label: '⚡ Ping do bot' },
+            { id: 'cmd:menu download', label: '📥 Downloads' },
+            { id: 'cmd:menu utilidades', label: '🛠️ Utilidades' },
+            { id: 'cmd:apoiar', label: '💜 Apoiar o bot' },
+            { id: 'cmd:painel', label: '🚀 Painel web' },
+        ];
+
         try {
             if (config.logo) {
-                await sock.sendMessage(fromJid, {
-                    image: { url: config.logo },
-                    caption: menuText
-                }, { quoted: msg });
+                // Um só envio: imagem + caption + botões (quando suportado)
+                await sendImageButtons(sock, fromJid, { url: config.logo }, menuText, botoesMenu);
             } else {
-                await sock.sendMessage(fromJid, { text: menuText }, { quoted: msg });
+                const { sendButtons } = require('../lib/buttons');
+                await sendButtons(sock, fromJid, menuText, botoesMenu);
             }
         } catch (error) {
             console.error('Erro ao enviar menu:', error.message);

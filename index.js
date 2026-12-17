@@ -16,6 +16,9 @@ const startSocket = require('./connection');
 const { showBanner, colors, footer } = require('./lib/utils');
 const { validateSession } = require('./lib/system');
 const { wrapWithSendQueue } = require('./lib/queue');
+const { parseButtonPress } = require('./lib/buttons');
+const stats = require('./lib/stats');
+const { startDashboard } = require('./lib/dashboard');
 const config = require('./configuration');
 const { Boom } = require('@hapi/boom');
 const { DisconnectReason } = require('@whiskeysockets/baileys');
@@ -246,6 +249,12 @@ function onConnectionUpdate(sock, update) {
 function extractText(msg) {
     const m = msg.message;
     if (!m) return '';
+
+    // Respostas de BOTÕES (buttonsMessage / interactiveMessage): convertidas
+    // em texto de comando para o fluxo normal (ex: cmd:ping -> "!ping")
+    const press = parseButtonPress(msg);
+    if (press && press.text) return press.text;
+
     return (
         m.conversation ||
         m.extendedTextMessage?.text ||
@@ -273,14 +282,23 @@ function registerMessageHandlers(sock) {
             if (msg.message.protocolMessage || msg.message.reactionMessage || msg.message.senderKeyDistributionMessage) return;
 
             const isGroup = from.endsWith('@g.us');
+            const isChannel = from.endsWith('@newsletter'); // Canais (newsletter)
             const sender = msg.key.participant || from;
             const userName = msg.pushName || 'Usuario';
             const botNumber = sock.user?.id ? `${sock.user.id.split(':')[0]}@s.whatsapp.net` : '';
+
+            // Analytics para o painel web (privado / grupo / canal)
+            stats.incMsgIn(isGroup ? 'grupo' : isChannel ? 'canal' : 'privado');
 
             const text = extractText(msg);
             if (!text) return;
 
             console.log(colors.info(`[MSG] ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
+
+            // ===== CANAIS (newsletter): o bot responde apenas onde é admin
+            // (o WhatsApp só permite publicar a admins, e o dono também pode
+            // publicar via !postcanal nos canais registados)
+            if (isChannel && !config.allowNewsletters) return;
 
             // ===== PORTÃO DE GRUPO: bot responde apenas onde é ADMIN =====
             // Privado sempre responde. Em grupos sem admin, comandos são
@@ -359,6 +377,8 @@ function registerMessageHandlers(sock) {
                 }
 
                 console.log(colors.info(`[CMD] ${commandName} por ${userName}`));
+                stats.incCmd(commandName);
+                stats.pushLog('info', `[CMD] !${commandName} por ${userName} em ${isGroup ? 'grupo' : isChannel ? 'canal' : 'privado'}`);
 
                 try {
                     await sock.sendPresenceUpdate('composing', from);
@@ -373,6 +393,8 @@ function registerMessageHandlers(sock) {
                     } catch (error) {
                         console.log(colors.error(`[CMD] Erro ao executar ${commandName}: ${error.message}`));
                         if (error.stack) console.log(error.stack);
+                        stats.incError();
+                        stats.pushLog('error', `!${commandName} falhou: ${error.message}`);
 
                         await sock.sendMessage(from, {
                             text: '❌ Ocorreu um erro ao executar este comando.\n\n' +
@@ -475,13 +497,49 @@ async function startBot() {
     // Recarrega os comandos a cada boot/reconexao para pegar alteracoes no disco
     state.commands = loadCommands();
 
+    // ===== Provedores de dados do painel web (dashboard + analytics) =====
+    stats.setGroupsProvider(async () => {
+        const s = state.sock;
+        if (!s) return [];
+        const out = [];
+        for (const [jid, cached] of adminCache.entries()) {
+            const metadata = await s.groupMetadata(jid).catch(() => null);
+            out.push({
+                jid,
+                nome: metadata?.subject || jid,
+                membros: metadata?.participants?.length ?? null,
+                botAdmin: !!cached.isAdmin,
+            });
+        }
+        return out;
+    });
+    stats.setCommandsProvider(() => {
+        const seen = new Set();
+        const out = [];
+        for (const [, cmd] of state.commands) {
+            if (seen.has(cmd.nome)) continue;
+            seen.add(cmd.nome);
+            out.push({
+                nome: cmd.nome,
+                descricao: cmd.descricao || '',
+                categoria: cmd.categoria || 'geral',
+                aliases: Array.isArray(cmd.aliases) ? cmd.aliases : [],
+            });
+        }
+        return out;
+    });
+
     sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
     registerMessageHandlers(sock);
 
     console.log(colors.success(`\n${config.botName} (cbot) v${config.versao} iniciado!`));
     console.log(colors.info(`Prefixo: ${config.prefix}`));
     console.log(colors.info(`Comandos carregados: ${state.commands.size}`));
-    console.log(colors.info(`Fuso horario: ${config.timezone}\n`));
+    console.log(colors.info(`Fuso horario: ${config.timezone}`));
+    if (config.dashboard.enabled) {
+        console.log(colors.info(`Painel web: ${config.dashboard.publicUrl} (porta ${config.dashboard.port})`));
+        console.log(colors.info(`Atraso anti-ban: ${(config.messageDelay / 1000).toFixed(1)}-${((config.messageDelay + config.messageJitter) / 1000).toFixed(1)}s com "Digitando..."\n`));
+    }
 
     return sock;
 }
@@ -490,6 +548,9 @@ async function startBot() {
 function gracefulShutdown(signal) {
     if (state.shuttingDown) return;
     state.shuttingDown = true;
+
+    try { require('./lib/botstate').setStatus('encerrando'); } catch (_) {}
+    stats.persist();
 
     console.log(colors.info(`\n[SAIDA] Recebido ${signal}. Encerrando o bot com seguranca...`));
 
@@ -529,6 +590,18 @@ async function main() {
 
     if (!validateConfig()) {
         console.log(colors.warning('[CONFIG] Corrija os problemas acima para um funcionamento completo. Iniciando mesmo assim...\n'));
+    }
+
+    // ===== PAINEL WEB: inicia ANTES da conexão do WhatsApp =====
+    // Assim a plataforma (freesrv/wispbyte) vê a porta aberta de imediato
+    // (evita restart em loop por health check) e o QR fica disponível no
+    // navegador para parear sem acesso ao terminal.
+    if (config.dashboard.enabled) {
+        try {
+            startDashboard();
+        } catch (err) {
+            console.log(colors.error(`[PAINEL] Não foi possível iniciar o dashboard: ${err.message}`));
+        }
     }
 
     try {

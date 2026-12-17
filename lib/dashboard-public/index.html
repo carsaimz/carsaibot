@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CarsaiBot — Painel & Analytics</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ===== LOGIN ===== -->
+<div id="loginOverlay" class="overlay">
+  <div class="login-card">
+    <div class="login-logo">⚡ CARS AI BOT</div>
+    <div class="login-sub">Painel de controlo &amp; Analytics • v<span class="ver">?</span></div>
+    <input id="senha" type="password" placeholder="Senha do painel (DASH_PASSWORD)" autocomplete="current-password">
+    <button id="btnLogin">Entrar</button>
+    <div id="loginErro" class="erro"></div>
+    <div class="login-foot">por CarsaiDev • <a href="https://carsaidev.vercel.app" target="_blank">carsaidev.vercel.app</a></div>
+  </div>
+</div>
+
+<!-- ===== HEADER ===== -->
+<header>
+  <div class="brand">⚡ <b>CARS AI BOT</b> <span class="ver">v?</span> <span class="by">by CarsaiDev</span></div>
+  <div class="right">
+    <span id="statusBadge" class="badge idle">A iniciar…</span>
+    <button id="btnSair" class="ghost">Sair</button>
+  </div>
+</header>
+
+<main>
+  <!-- ===== QR / CONEXÃO ===== -->
+  <section id="qrCard" class="card qr-card hidden">
+    <h2>Conexão WhatsApp</h2>
+    <div class="qr-wrap"><img id="qrImg" alt="QR de pareamento"></div>
+    <p class="hint">Abra o WhatsApp no telemóvel → <b>Dispositivos conectados</b> → <b>Conectar dispositivo</b> e escaneie este código. O QR renova sozinho até o pareamento ficar feito.</p>
+  </section>
+
+  <!-- ===== CARTÕES DE ESTADO ===== -->
+  <section class="cards" id="statCards"></section>
+
+  <!-- ===== GRÁFICOS ===== -->
+  <section class="grid2">
+    <div class="card"><h2>📈 Mensagens recebidas (12h)</h2><canvas id="chartMsgs"></canvas></div>
+    <div class="card"><h2>⭐ Comandos mais usados</h2><canvas id="chartCmds"></canvas></div>
+    <div class="card"><h2>💬 Tipos de conversa</h2><canvas id="chartTipos"></canvas></div>
+    <div class="card"><h2>🖥️ Sistema</h2><ul id="sysInfo" class="kv"></ul></div>
+  </section>
+
+  <!-- ===== GRUPOS + LOGS ===== -->
+  <section class="grid2">
+    <div class="card">
+      <h2>👥 Grupos monitorizados</h2>
+      <div class="table-scroll">
+        <table id="tblGrupos">
+          <thead><tr><th>Grupo</th><th>Bot admin?</th><th>Membros</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📜 Registo de eventos</h2>
+      <pre id="logs" class="logs"></pre>
+    </div>
+  </section>
+
+  <!-- ===== COMANDOS ===== -->
+  <section class="card">
+    <h2>🧩 Comandos disponíveis <input id="filtroCmd" placeholder="filtrar…"></h2>
+    <div class="table-scroll">
+      <table id="tblCmds">
+        <thead><tr><th>Comando</th><th>Descrição</th><th>Categoria</th><th>Usos</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- ===== FOOTER ===== -->
+<footer>
+  <span>🚀 <b id="painelUrl">carsaibot.freesrv.com</b></span>
+  <span class="sep">•</span>
+  <a href="https://carsaidev.vercel.app" target="_blank">carsaidev.vercel.app</a>
+  <span class="sep">•</span>
+  <a href="https://carssimz.vercel.app" target="_blank">carssimz.vercel.app</a>
+  <span class="sep">•</span>
+  <button id="btnRestart" class="ghost danger">Reiniciar bot</button>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>

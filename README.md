@@ -14,6 +14,14 @@ Um bot para WhatsApp robusto, construído com foco em performance, facilidade de
 
 Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
+### 🆕 ATUALIZAÇÃO MAIS RECENTE (painel web, botões, canais)
+- ✅ **🚀 Painel Web (Dashboard + Analytics)** — inicia automaticamente junto com o bot, no mesmo processo/plataforma. Acesso: **https://carsaibot.freesrv.com** (porta `PORT`, senha via `DASH_PASSWORD`, padrão `carsaidev`). Inclui: mensagens por hora, comandos mais usados, tipos de conversa, uptime, memória, grupos monitorizados, registo de eventos ao vivo, lista de comandos e **QR de pareamento no navegador**
+- ✅ **⌨️ "Digitando..." durante os 5–10 segundos de atraso** — todas as respostas aparecem como se o bot estivesse a digitar antes de enviar (anti-ban + naturalidade). Configurável via `MESSAGE_DELAY` (5000) e `MESSAGE_JITTER` (5000)
+- ✅ **🔘 Botões interativos** — o menu e os atalhos são enviados com botões nativos do WhatsApp (quick_reply), com fallback automático para botões clássicos e texto simples. As respostas dos botões são convertidas em comandos (`cmd:ping` → `!ping`)
+- ✅ **📢 Comunidades e Canais** — o bot funciona em grupos ligados a comunidades (onde é admin) e em Canais (newsletter): registe os canais com `!canais add <JID>` e publique com `!postcanal <texto>`. Descubra o JID com `!id` (responda a uma postagem encaminhada do canal)
+- ✅ **🌐 Links oficiais atualizados** — **carsaidev.vercel.app** e **carssimz.vercel.app** em todos os menus, créditos e painel
+- ✅ **🧠 Novos comandos úteis:** `!ia` (IA real, grátis e sem chave) • `!lembrete <min> <texto>` • `!sorteio` • `!painel` • `!id` • `!canais` / `!postcanal` (dono)
+
 ### 🛠️ CORREÇÃO DO CRASH DE INICIALIZAÇÃO
 - ✅ **Fim do erro `ERR_MODULE_NOT_FOUND ... @cacheable/memory/dist/index.mjs`** — o `package.json` agora fixa (via `overrides`) versões coerentes do ecossistema `@cacheable` usado pelo Baileys, eliminando cópias aninhadas e dessincronizadas na `node_modules`
 - ✅ **Novo diagnóstico `npm run verificar`** — detecta instalação corrompida antes de o bot iniciar
@@ -36,10 +44,10 @@ Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 - ✅ **Banner e status mostram a versão real** do `package.json` automaticamente
 
 ### 🛡️ PROTEÇÃO CONTRA BANIMENTO (anti-ban)
-- ✅ **Fila de envio em todas as mensagens** (`lib/queue.js`) — envio sequencial por chat com atraso de ~2s + jitter aleatório (parece humano, não robô)
-- ✅ **Simulação de "digitação..."** antes de responder
+- ✅ **Fila de envio em todas as mensagens** (`lib/queue.js`) — envio sequencial por chat com atraso de **5 a 10 segundos** + jitter aleatório (parece humano, não robô)
+- ✅ **"Digitando..." visível durante todo o atraso** — o contacto vê o bot a digitar antes da resposta chegar
 - ✅ **Cooldown por usuário** (3s) e limite de comandos por minuto por chat — fim do spam
-- ✅ **Broadcast lento e seguro** — ~3,5s entre grupos
+- ✅ **Broadcast lento e seguro** — ~3,5s entre grupos / 6s entre canais
 - ✅ **Bot só responde em grupos onde é admin** (ou no privado) — regra padrão do projeto
 
 ### 💸 APOIO & PAGAMENTOS
@@ -326,6 +334,12 @@ Render, Railway etc.):
 
 | Variável | Configura | Exemplo |
 | --- | --- | --- |
+| `PORT` | Porta do painel web (a plataforma usa esta porta) | `3000` |
+| `DASH_PASSWORD` | Senha do painel web | `mSenhaForte123` |
+| `DASHBOARD_URL` | URL público do painel | `https://carsaibot.freesrv.com` |
+| `MESSAGE_DELAY` | Atraso base anti-ban (ms) | `5000` |
+| `MESSAGE_JITTER` | Jitter somado ao atraso (ms) | `5000` |
+| `ALLOW_CHANNELS` | Bot funciona em Canais (newsletter) | `true` |
 | `BOT_NUMBER` | Número do bot (pareamento) | `258840000000` |
 | `OWNER_NUMBER` | Número do dono | `258860000000` |
 | `BOT_PREFIX` | Prefixo dos comandos | `!` |
@@ -352,11 +366,19 @@ O CarsaiBot é um projeto desenvolvido pela CarsaiDev, parte do ecossistema digi
 
 A organização mantém um conjunto de plataformas que complementam sua missão de democratizar o acesso à tecnologia:
 
-*   **[CarsaiDev](https://carsaidev.linkpc.net/):** Hub principal para desenvolvimento web sob encomenda e soluções personalizadas.
+*   **[CarsaiDev](https://carsaidev.vercel.app/):** Hub principal para desenvolvimento web sob encomenda e soluções personalizadas.
+*   **[CarsaiSimz](https://carssimz.vercel.app/):** Plataforma/perfil da organização.
 *   **[CarsaiMZ](https://carsaimz.site):** Site oficial da organização em Moçambique.
 *   **[Carsai LMS](https://carsailms.linkpc.net):** Sistema de Gestão de Aprendizagem (LMS) para oferta de cursos online gratuitos e pagos. Segue a filosofia de sistemas abertos e focados na experiência educacional, similar a projetos de código aberto como o Sakai LMS.
 *   **[Carsai Host](https://carsaihost.linkpc.net):** Serviço de hospedagem web acessível.
 *   **[Carsai BMS](https://carsaibms.linkpc.net):** Sistema de Gestão de Negócios para empreendedores.
+
+### 🔐 Segurança (importante)
+
+- **Nunca coloque tokens/chaves no repositório** (PAT do GitHub, senhas, chaves de API). Use sempre variáveis de ambiente ou o `configuration.js` com valores padrão substituíveis por env.
+- Se um token for exposto acidentalmente, **revogue-o imediatamente** (GitHub → Settings → Developer settings → Tokens) e gere um novo.
+- A sessão do WhatsApp (`lib/session_data/`) está no `.gitignore` — nunca a versionar.
+- O painel web é protegido por senha (`DASH_PASSWORD`). **Troque a senha padrão em produção.**
 
 ### 🤝 Contribuindo
 

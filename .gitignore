@@ -6,6 +6,9 @@ lib/session_data/
 
 # Arquivos temporários do banco
 database/*.tmp
+# Dados de runtime do painel e canais (criados em produção)
+database/stats.json
+database/canais.json
 
 # Ambiente e logs
 .env

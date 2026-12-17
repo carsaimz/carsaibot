@@ -23,8 +23,10 @@ module.exports = {
 
 👤 *Desenvolvedor:* CarsaiDev
 🏢 *Organização:* Carsai Mozambique
-🌐 *Site:* https://carsaimz.site
+🌐 *Site:* ${config.siteOficial}
+🔗 *Hub:* ${config.siteSecundario}
 📦 *Repositório:* github.com/carsaimz/carsaibot
+🚀 *Painel web:* ${config.dashboard.publicUrl}
 ✉️ *Contacto:* carsaimozambique@gmail.com
 🤝 *Suporte:* suporte.carsaimz@gmail.com
 
