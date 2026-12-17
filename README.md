@@ -4,58 +4,101 @@
 
 Um bot para WhatsApp robusto, construído com foco em performance, facilidade de manutenção e escalabilidade. Agora com **100+ comandos** organizados em 8 categorias, sistema de economia, downloads avançados e muito mais. Desenvolvido seguindo as melhores práticas para 2026, é a solução ideal para quem precisa de um sistema automatizado poderoso e estruturado.
 
-![Version](https://img.shields.io/badge/version-2.0.1-blue)
+![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![Commands](https://img.shields.io/badge/comandos-100+-brightgreen)
 ![Node](https://img.shields.io/badge/node-%3E%3D18-green)
 ![License](https://img.shields.io/badge/license-ISC-orange)
 ![CarsaiDev](https://img.shields.io/badge/Made%20by-CarsaiDev-red)
 
-## ✨ Novidades da Versão 2.0.1
+## ✨ Novidades da Versão 0.1.0
 
-### 📥 **SISTEMA DE DOWNLOAD COMPLETO**
-- ✅ **YouTube Downloader** - Vídeos e músicas com qualidade HD
-- ✅ **TikTok Downloader** - Vídeos com informações completas
-- ✅ **Instagram Downloader** - Fotos, vídeos e reels
-- ✅ **Facebook Downloader** - Vídeos públicos automaticamente
-- ✅ **Google Drive Downloader** - Arquivos públicos até 100MB
-- ✅ **MediaFire Downloader** - Links diretos com extração automática
-- ✅ **MEGA Downloader** - Suporte a links .nz públicos
-- ✅ **Download Universal** - Detecta plataforma automaticamente
+Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
-### 🎬 **SISTEMA DE PESQUISA DE MÍDIA**
-- ✅ **Filmes** - Informações completas com TMDB
-- ✅ **Séries** - Temporadas, episódios e status
-- ✅ **Animes** - Detecta automaticamente tipo e gênero
-- ✅ **Atores** - Perfil completo e filmografia
+### 🛠️ CORREÇÃO DO CRASH DE INICIALIZAÇÃO
+- ✅ **Fim do erro `ERR_MODULE_NOT_FOUND ... @cacheable/memory/dist/index.mjs`** — o `package.json` agora fixa (via `overrides`) versões coerentes do ecossistema `@cacheable` usado pelo Baileys, eliminando cópias aninhadas e dessincronizadas na `node_modules`
+- ✅ **Novo diagnóstico `npm run verificar`** — detecta instalação corrompida antes de o bot iniciar
+- ✅ **Nova instalação limpa `npm run setup`** — apaga `node_modules` e o lockfile e reinstala tudo do zero
+- ✅ **Dependências podadas** — 9 pacotes não utilizados removidos (o que também elimina a maioria das vulnerabilidades do `npm audit`)
+- ✅ **Scripts de instalação aprovados** — fim dos avisos de `install scripts blocked` no npm moderno
 
-### 🔧 **MELHORIAS TÉCNICAS**
-- ✅ **Arquitetura modular** - Cada comando em arquivo separado
-- ✅ **Sistema de fallback** - Múltiplos métodos quando APIs falham
-- ✅ **Limites inteligentes** - Verificação de tamanho antes do download
-- ✅ **Progresso de download** - Feedback em tempo real
-- ✅ **Erros descritivos** - Dicas de solução para problemas comuns
+### 🔄 RECONEXÃO E ESTABILIDADE
+- ✅ **Reconexão corrigida** — antes, após uma queda de conexão o socket era recriado sem os comandos e o bot "morria" silenciosamente. Agora toda queda recria o socket com todos os comandos reanexados
+- ✅ **Backoff exponencial** entre tentativas (5s → 10s → 20s... máx. 5min), sem martelar os servidores do WhatsApp
+- ✅ **Encerramento gracioso** (SIGINT/SIGTERM) sem tentar reconectar em loop
+- ✅ **Fallback de versão do protocolo** — o bot não derruba mais se a consulta de versão do WhatsApp falhar (hosting offline)
+- ✅ **Banco de grupos salvo atomicamente** — sem arquivos JSON corrompidos em quedas de energia
+- ✅ **Filtro de mensagens** de status/broadcast/protocolo e proteção contra `!` sem comando
+- ✅ **Comando `!reload` embutido** apenas para o dono, sem duplicar handlers
 
-### 📊 **ESTATÍSTICAS**
-- ✅ **12 comandos novos** de mídia e download
-- ✅ **7 plataformas** suportadas para download
-- ✅ **4 fontes** de pesquisa de mídia
-- ✅ **100% compatível** com limites do WhatsApp
-- ✅ **Sistema automático** de detecção de plataforma
+### ⚙️ CONFIGURAÇÃO
+- ✅ **Variáveis de ambiente** suportadas para todas as configurações (`BOT_NUMBER`, `OWNER_NUMBER`, `BOT_PREFIX`, `ACTIVATION_KEY`, chaves de API etc.)
+- ✅ **Validação de configuração na inicialização** com avisos claros
+- ✅ **Banner e status mostram a versão real** do `package.json` automaticamente
 
-### 🔄 **MUDANÇAS DA VERSÃO 2.0**
-- ✅ **Comandos mais específicos** (ex: !yt, !tiktok)
-- ✅ **Estrutura de arquivos reorganizada**
-- ✅ **Código otimizado** para performance
-- ✅ **Melhor documentação** e mensagens de ajuda
-- ✅ **Sistema de tradução** em comandos de mídia
+### 📦 Recursos já incluídos (versões anteriores)
 
-### ⚠️ **REQUISITOS**
-- Node.js 16+
+- **Downloads:** YouTube, TikTok, Instagram, Facebook, Google Drive, MediaFire e MEGA, com detecção automática de plataforma
+- **Pesquisa de mídia:** Filmes, séries, animes e atores com TMDB
+- **Economia:** sistema de saldo, mineração e apostas
+- **Grupos:** anti-link, boas-vindas/despedida, administração completa
+- **Utilidades:** tradução, clima, notícias, QR Codes, Wikipedia, calculadora e mais
+
+### ⚠️ REQUISITOS
+- Node.js 18+ (recomendado 20+)
+- FFmpeg instalado no servidor (necessário para figurinhas e conversões de mídia)
 - API Key TMDB (gratuita)
-- Dependências atualizadas (ver package.json)
 - Conexão estável com internet
 
 📖 **Ver todas as mudanças no [CHANGELOG.md](CHANGELOG.md)**
+
+## 🛠️ Solução de Problemas
+
+### Erro `ERR_MODULE_NOT_FOUND ... @cacheable/memory/dist/index.mjs`
+
+Este erro (comum em hospedagens como Pterodactyl/wispbyte) acontece quando a
+`node_modules` fica **dessincronizada**: versões de `@cacheable/*` e
+`cacheable` incompatíveis acabam instaladas em cópias aninhadas. Causas
+típicas: `npm audit fix --force` forçando upgrades quebrados, instalação
+interrompida ou instalação de pacotes avulsos por cima do `package.json`.
+
+**Correção (em ordem):**
+
+```bash
+# Opção A: instalação limpa automática (recomendado)
+npm run setup
+
+# Opção B: manualmente
+rm -rf node_modules package-lock.json
+npm install
+npm run verificar
+
+# Depois inicie
+npm start
+```
+
+> Não rode `npm audit fix --force`: ele força upgrades de versão maior
+> (breaking changes) e recria o problema. As versões seguras já estão
+> fixadas no `package.json` via `overrides`.
+
+### Avisos `install scripts blocked`
+
+npm moderno bloqueia scripts de instalação de pacotes por segurança. O
+CarsaiBot já declara `allowScripts` no `package.json` para os pacotes
+necessários (`@whiskeysockets/baileys` e `protobufjs`), então com uma
+instalação limpa os avisos desaparecem.
+
+### Sessão desconectada / `loggedOut`
+
+```bash
+npm run limpar-sessao   # remove lib/session_data
+npm start               # pareie novamente com o código de pareamento
+```
+
+### Bot não responde depois de cair a internet
+
+Nas versões anteriores os comandos ficavam "presos" no socket antigo.
+Na 0.1.0 a reconexão é automática com backoff (5s, 10s, 20s... até 5min).
+Verifique nos logs as linhas `[CONEXAO]`.
 
 ## 🚀 Começando Rápido
 
@@ -68,19 +111,30 @@ Siga estes passos para colocar o bot em funcionamento:
     npm install
     ```
 
-2.  **Gere a Chave de Ativação de Bot (se necessário, caso seja novo):**
+    > **Atualizando de uma versão antiga** (ou se já havia um erro de
+    > dependência antes)? Rode `npm run setup` em vez de `npm install`:
+    > ele limpa a `node_modules` e reinstala tudo de forma coerente.
+
+2.  **Verifique a instalação (recomendado):**
+    ```bash
+    npm run verificar
+    ```
+    Se tudo estiver OK, o diagnóstico avisa que o bot está pronto. Se
+    indicar problemas, rode `npm run setup`.
+
+3.  **Gere a Chave de Ativação de Bot (se necessário, caso seja novo):**
 - Entra no site do bot [carsaibot.linkpc.net](https://carsaibot.linkpc.net)
 - Clique em "Chaves" ou "Começar Agora" (ou procure documentação)
 - Na página de geração de chaves, clique em "Gerar Chave"
 - Copie a chave e coloque no arquivo *configuration.js* no campo *activationKey = "chave"* (substituir palavra *chave* pela chave copiada)
 
-3.  **Configure as APIs (opcional mas recomendado):**
+4.  **Configure as APIs (opcional mas recomendado):**
     Edite `configuration.js` e adicione suas chaves gratuitas:
     - OpenWeatherMap (para `!clima`)
     - NewsAPI (para `!noticias`)
     - TMDB API (para `!filme`, `!serie`, `!anime` e `!ator`)
 
-4.  **Inicie o Sistema:**
+5.  **Inicie o Sistema:**
     ```bash
     npm start
     ```
@@ -89,18 +143,19 @@ ou
     sh start.sh
     ```
 
-5.  **Realize o Pareamento:** No primeiro acesso, o bot solicitará o número do WhatsApp. Um código de pareamento será exibido no terminal. Basta inseri-lo no seu aplicativo WhatsApp em **Aparelhos Conectados > Conectar com número**.
+6.  **Realize o Pareamento:** No primeiro acesso, o bot solicitará o número do WhatsApp. Um código de pareamento será exibido no terminal. Basta inseri-lo no seu aplicativo WhatsApp em **Aparelhos Conectados > Conectar com número**.
 
 ## 🏗️ Arquitetura do Projeto
 
 A estrutura modular facilita a expansão e organização do código.
 
-*   `index.js`: O cérebro do bot. Gerencia o fluxo de mensagens e o sistema de comandos.
+*   `index.js`: O cérebro do bot. Gerencia o fluxo de mensagens, comandos, antilink, auto-sticker e a reconexão automática.
 *   `connection.js`: Cuida de toda a comunicação com a biblioteca Baileys e do processo de Pairing Code.
-*   `configuration.js`: Central de configurações (Nome do Bot, Prefixo, Números de Admin, Chave de Licença, API Keys).
+*   `configuration.js`: Central de configurações (Nome do Bot, Prefixo, Números de Admin, Chave de Licença, API Keys). Suporta variáveis de ambiente.
 *   `/commands`: Pasta modular com **100+ comandos** organizados automaticamente. Cada novo arquivo `.js` aqui é automaticamente reconhecido como um comando.
 *   `/lib`: Bibliotecas internas com funções utilitárias e um sistema avançado de logs coloridos.
 *   `/database`: Armazenamento local para persistência de dados.
+*   `/scripts`: Ferramentas de suporte — `verificar-deps.js` (diagnóstico de dependências) e `setup.js` (instalação limpa).
 
 ## ✨ Funcionalidades Principais
 
@@ -205,7 +260,7 @@ Para funcionalidades completas, obtenha estas APIs gratuitas:
 2. NewsAPI (notícias): https://newsapi.org
 3. OMDB API (filmes): http://www.omdbapi.com/apikey.aspx
 
-**Adicione as chaves em configuration.js:**
+**Adicione as chaves em configuration.js** (ou use variáveis de ambiente):
 
 ```javascript
 module.exports = {
@@ -234,8 +289,28 @@ choco install ffmpeg
 **Modo Debug**
 
 ```bash
-npm run dev  # Modo desenvolvimento com recarga automática
+npm run dev  # Modo desenvolvimento com recarga automática (node --watch)
 ```
+
+### Variáveis de Ambiente (opcional)
+
+Toda configuração de `configuration.js` pode ser sobrescrita por variável
+de ambiente — útil em hospedagens com painel de variáveis (Pterodactyl,
+Render, Railway etc.):
+
+| Variável | Configura | Exemplo |
+| --- | --- | --- |
+| `BOT_NUMBER` | Número do bot (pareamento) | `258840000000` |
+| `OWNER_NUMBER` | Número do dono | `258860000000` |
+| `BOT_PREFIX` | Prefixo dos comandos | `!` |
+| `BOT_NAME` | Nome exibido do bot | `CarsaiBot` |
+| `ACTIVATION_KEY` | Chave de ativação | `cbot-12345` |
+| `AUTO_STICKER` | Auto-sticker ativo | `true` |
+| `ANTILINK` | Anti-link ativo por padrão | `true` |
+| `OPENWEATHER_KEY` | Chave OpenWeatherMap | `abc123` |
+| `NEWSAPI_KEY` | Chave NewsAPI | `abc123` |
+| `TMDB_KEY` | Chave TMDB | `abc123` |
+| `OMDB_KEY` | Chave OMDB | `abc123` |
 
 ### 👨‍💻 Sobre o Desenvolvedor & a Organização
 
@@ -243,7 +318,7 @@ O CarsaiBot é um projeto desenvolvido pela CarsaiDev, parte do ecossistema digi
 
 - Dono do Projeto: CarsaiDev
 - Nome do Bot: CarsaiBot
-- Versão: 2.0.1 
+- Versão: 0.1.0
 - WhatsApp para Contato: +258 86 241 4345
 - Email: suporte.carsaimz@gmail.com
 

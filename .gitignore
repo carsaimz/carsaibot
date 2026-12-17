@@ -1,0 +1,17 @@
+# Dependências
+node_modules/
+
+# Sessão do WhatsApp (dados sensíveis, nunca versionar)
+lib/session_data/
+
+# Arquivos temporários do banco
+database/*.tmp
+
+# Ambiente e logs
+.env
+*.log
+npm-debug.log*
+
+# Sistema operacional
+.DS_Store
+Thumbs.db

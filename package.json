@@ -1,44 +1,46 @@
 {
   "name": "carsaibot",
-  "version": "2.0.1",
+  "version": "0.1.0",
   "description": "Bot modular e profissional para WhatsApp, desenvolvido com a versão mais recente do Baileys. Parte do ecossistema CarsaiMz, oferece automação avançada, gerenciamento de grupos e arquitetura escalável para desenvolvedores e empreendedores em Moçambique e além. cbot / carsai",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
     "start": "node index.js",
-    "dev": "nodemon index.js",
-    "test": "echo \"Sem testes especificados\" && exit 0",
-    "update": "npm update --save",
-    "lint": "eslint .",
+    "dev": "node --watch index.js",
+    "setup": "node scripts/setup.js",
     "verificar": "node scripts/verificar-deps.js",
-    "postinstall": "echo '✅ Dependências instaladas! Configure suas API Keys no arquivo config.js'"
+    "limpar-sessao": "node clean.js",
+    "lint": "eslint .",
+    "test": "echo \"Sem testes especificados\" && exit 0",
+    "postinstall": "echo 'Dependencias instaladas! Configure suas API Keys no arquivo configuration.js'"
   },
   "dependencies": {
     "@hapi/boom": "^10.0.1",
-    "@whiskeysockets/baileys": "^7.0.0-rc.9",
-    "@vitalets/google-translate-api": "^9.2.1",
-    "axios": "^1.13.2",
+    "@whiskeysockets/baileys": "^7.2.3",
+    "axios": "^1.22.0",
     "chalk": "^4.1.2",
-    "fluent-ffmpeg": "^2.1.3",
+    "cheerio": "^1.2.0",
+    "megajs": "^1.1.0",
     "moment-timezone": "^0.6.0",
-    "node-fetch": "^2.7.0",
     "pino": "^9.0.0",
     "qrcode": "^1.5.4",
-    "qrcode-terminal": "^0.12.0",
     "yt-search": "^2.10.4",
-    "ytdl-core": "^4.11.5",
-    "cheerio": "^1.0.0-rc.12",
-    "tough-cookie": "^4.1.3",
-    "axios-cookiejar-support": "^4.0.6",
-    "megajs": "^1.1.0",
-    "form-data": "^4.0.0",
-    "crypto": "^1.0.1",
-    "node-cron": "^3.0.3"
+    "ytdl-core": "^4.11.5"
   },
   "devDependencies": {
     "@types/node": "^22.10.6",
-    "nodemon": "^3.1.7",
     "eslint": "^9.14.0"
+  },
+  "overrides": {
+    "@cacheable/node-cache": "1.7.6",
+    "cacheable": "2.5.0",
+    "@cacheable/memory": "2.2.0",
+    "minimatch": "3.1.5",
+    "css-what": "8.1.0"
+  },
+  "allowScripts": {
+    "@whiskeysockets/baileys": true,
+    "protobufjs": true
   },
   "engines": {
     "node": ">=18.0.0",
@@ -69,10 +71,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/carsaimz/CarsaiBot.git"
+    "url": "git+https://github.com/carsaimz/carsaibot.git"
   },
   "bugs": {
-    "url": "https://github.com/carsaimz/CarsaiBot/issues",
+    "url": "https://github.com/carsaimz/carsaibot/issues",
     "email": "suporte.carsaimz@gmail.com"
   },
   "homepage": "https://carsaimz.site/projects/",
@@ -85,64 +87,5 @@
       "type": "patreon",
       "url": "https://carsaimz.site/doar"
     }
-  ],
-  "organization": {
-    "name": "CarsaiMz",
-    "description": "Organização moçambicana focada em democratizar o acesso à tecnologia através de desenvolvimento web, hospedagem acessível, educação digital (Carsai LMS) e soluções empresariais (Carsai BMS).",
-    "url": "https://carsaimz.site",
-    "localização": "Moçambique",
-    "plataformas": [
-      {
-        "name": "CarsaiDev",
-        "url": "https://carsaidev.linkpc.net",
-        "description": "Desenvolvimento Web & Programação Personalizada"
-      },
-      {
-        "name": "Carsai LMS",
-        "url": "https://carsailms.linkpc.net",
-        "description": "Sistema de Gestão de Aprendizagem para Cursos Online"
-      },
-      {
-        "name": "Carsai Host",
-        "url": "https://carsaihost.linkpc.net",
-        "description": "Plataforma de Hospedagem Web Acessível"
-      },
-      {
-        "name": "Carsai BMS",
-        "url": "https://carsaibms.linkpc.net",
-        "description": "Sistema de Gestão Empresarial"
-      },
-      {
-        "name": "CarsaiDev App",
-        "description": "Aplicativo Android nativo para acessar o ecossistema Carsai"
-      }
-    ]
-  },
-  "bot": {
-    "contato_oficial": "+258862414345",
-    "link_whatsapp": "https://wa.me/258862414345",
-    "propósito": "Automação profissional para WhatsApp com foco em modularidade, performance e facilidade de manutenção. CarsaiBot / cbot",
-    "funcionalidades": [
-      "100+ comandos",
-      "8 categorias",
-      "Sistema de economia",
-      "Download de mídia",
-      "Administração de grupos",
-      "Busca online",
-      "Tradução automática",
-      "API Keys configuráveis"
-    ],
-    "compatibilidade": "WhatsApp Multi-Device (MD)"
-  },
-  "config": {
-    "api_keys_necessárias": {
-      "openweathermap": "Para o comando !clima",
-      "newsapi": "Para o comando !noticias",
-      "omdb": "Para o comando !filme"
-    },
-    "notas": "Configure as API Keys no arquivo config.js após instalar as dependências"
-  },
-  "directories": {
-    "lib": "lib"
-  }
+  ]
 }

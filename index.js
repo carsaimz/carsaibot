@@ -1,319 +1,469 @@
-const startConnection = require('./connection');
-const { verticalLog, colors } = require('./lib/utils');
+/**
+ * index.js - Ponto de entrada do CarsaiBot (cbot)
+ *
+ * Fluxo: validacao de configuracao -> conexao WhatsApp -> carga de comandos
+ * -> registro de handlers -> reconexao automatica com backoff em caso de queda.
+ *
+ * Melhorias desta versao (0.1.0):
+ * - Reconexao centralizada: todas as quedas recriam o socket e reanexam
+ *   todos os comandos (antes, os handlers ficavam presos no socket antigo).
+ * - Backoff exponencial entre tentativas, semmartelar o servidor do WhatsApp.
+ * - Encerramento gracioso (SIGINT/SIGTERM) sem tentar reconectar depois.
+ * - Banco de grupos salvo de forma atomica (sem arquivos corrompidos).
+ * - Filtro de mensagens de status/protocolo e protecao contra "!" sem comando.
+ */
+const startSocket = require('./connection');
+const { showBanner, colors } = require('./lib/utils');
 const { validateSession } = require('./lib/system');
 const config = require('./configuration');
+const { Boom } = require('@hapi/boom');
+const { DisconnectReason } = require('@whiskeysockets/baileys');
 const fs = require('fs');
 const path = require('path');
 
-// Caminho para o banco de dados de grupos
+// ===================== BANCO DE DADOS DE GRUPOS =====================
 const dbPath = path.join(__dirname, 'database', 'groups.json');
 
-// Função para ler o banco de dados
 function readDB() {
     try {
         if (!fs.existsSync(dbPath)) return {};
         return JSON.parse(fs.readFileSync(dbPath, 'utf-8'));
     } catch (e) {
+        console.log(colors.error(`[BANCO] Falha ao ler ${dbPath}: ${e.message}. Usando banco vazio.`));
         return {};
     }
 }
 
-// Função para salvar no banco de dados
+// Grava em arquivo temporario e renomeia: se o processo cair no meio da
+// escrita, o JSON nunca fica corrompido pela metade.
 function saveDB(data) {
-    fs.writeFileSync(dbPath, JSON.stringify(data, null, 2));
+    try {
+        const dir = path.dirname(dbPath);
+        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+        const tmpPath = `${dbPath}.tmp`;
+        fs.writeFileSync(tmpPath, JSON.stringify(data, null, 2));
+        fs.renameSync(tmpPath, dbPath);
+    } catch (e) {
+        console.log(colors.error(`[BANCO] Falha ao salvar ${dbPath}: ${e.message}`));
+    }
 }
 
-// Carregar comandos
+// ===================== CARGA DE COMANDOS =====================
 function loadCommands() {
     const commands = new Map();
-    const commandsFolder = path.join(__dirname, 'commands/');
-    
+    const commandsFolder = path.join(__dirname, 'commands');
+
     try {
         if (!fs.existsSync(commandsFolder)) {
             fs.mkdirSync(commandsFolder, { recursive: true });
-            console.log(colors.info('📁 Diretório de comandos criado'));
+            console.log(colors.info('[COMANDOS] Diretorio de comandos criado'));
             return commands;
         }
-        
-        const commandFiles = fs.readdirSync(commandsFolder).filter(file => 
+
+        const commandFiles = fs.readdirSync(commandsFolder).filter(file =>
             file.endsWith('.js') && !file.startsWith('_')
         );
-        
-        console.log(colors.info(`📂 Encontrados ${commandFiles.length} arquivos de comando`));
-        
+
+        console.log(colors.info(`[COMANDOS] Encontrados ${commandFiles.length} arquivos de comando`));
+
         for (const file of commandFiles) {
             try {
                 const fullPath = path.join(commandsFolder, file);
                 delete require.cache[require.resolve(fullPath)];
                 const command = require(fullPath);
-                
+
                 if (command.nome && command.executar) {
                     commands.set(command.nome.toLowerCase(), command);
-                    
-                    // Adicionar aliases
+
                     if (command.aliases && Array.isArray(command.aliases)) {
                         command.aliases.forEach(alias => {
                             commands.set(alias.toLowerCase(), command);
                         });
                     }
-                    
-                    console.log(colors.success(`  ✅ ${command.nome}`));
+
+                    console.log(colors.success(`  OK ${command.nome}`));
                 } else {
-                    console.log(colors.warning(`  ⚠️  ${file} - Estrutura inválida`));
+                    console.log(colors.warning(`  AVISO ${file} - Estrutura invalida (faltam "nome" ou "executar")`));
                 }
             } catch (loadError) {
-                console.log(colors.error(`  ❌ ${file} - Erro: ${loadError.message}`));
+                console.log(colors.error(`  ERRO ${file} - ${loadError.message}`));
             }
         }
     } catch (dirError) {
-        console.log(colors.error(`Erro ao acessar diretório de comandos: ${dirError.message}`));
+        console.log(colors.error(`[COMANDOS] Erro ao acessar diretorio: ${dirError.message}`));
     }
-    
+
     return commands;
 }
 
-async function main() {
-    // Verificação de Chave
-    if (!validateSession(config.activationKey)) {
-        console.log(colors.error("\n[ERRO DE ATIVAÇÃO]"));
-        console.log(colors.warning("Chave de ativação inválida ou ausente no arquivo configuration.js"));
-        console.log(colors.info("Por favor, insira uma chave válida para iniciar o bot.\n"));
-        process.exit(1);
+// ===================== ESTADO GLOBAL =====================
+const state = {
+    commands: new Map(),
+    sock: null,
+    shuttingDown: false,
+    reconnectAttempts: 0,
+    reconnectTimer: null,
+    isReconnecting: false,
+};
+
+const MAX_BACKOFF_MS = 5 * 60 * 1000; // 5 minutos entre tentativas
+
+// ===================== VALIDACAO DE CONFIGURACAO =====================
+function validateConfig() {
+    const problemas = [];
+
+    if (!config.prefix || typeof config.prefix !== 'string') {
+        problemas.push('Prefixo invalido (defina BOT_PREFIX ou edite configuration.js)');
+    }
+    if (!config.ownerNumber || !/^[0-9]{8,15}$/.test(config.ownerNumber.replace(/[^0-9]/g, ''))) {
+        problemas.push('ownerNumber parece invalido (use apenas digitos com DDI, ex: 258840000000)');
     }
 
-    const sock = await startConnection();
-    let commands = loadCommands();
-    
-    console.log(colors.success(`\n🤖 ${config.botName} (cbot) iniciado com sucesso!`));
-    console.log(colors.info(`🔧 Prefixo: ${config.prefix}`));
-    console.log(colors.info(`📁 Comandos carregados: ${commands.size}\n`));
+    if (config.openWeatherKey === 'sua_chave_aqui') {
+        console.log(colors.warning('[CONFIG] openWeatherKey ainda usa o valor padrao. O comando !clima nao funcionara ate voce definir sua chave.'));
+    }
+    if (!config.newsApiKey) {
+        console.log(colors.warning('[CONFIG] newsApiKey vazio. O comando !noticias nao funcionara.'));
+    }
 
-    // Eventos de Grupo (Bem-vindo/Adeus)
-    sock.ev.on('group-participants.update', async (anu) => {
-        try {
-            const from = anu.id;
-            
-            // Verificar se é um grupo
-            if (!from.endsWith('@g.us')) return;
-            
-            const metadata = await sock.groupMetadata(from);
-            const participants = anu.participants;
+    for (const problema of problemas) {
+        console.log(colors.error(`[CONFIG] ${problema}`));
+    }
+    return problemas.length === 0;
+}
 
-            for (let participant of participants) {
-                // Tratamento de ID
-                const id = typeof participant === 'string' ? participant : participant.id;
-                const cleanNumber = id.split('@')[0];
+// ===================== RECONEXAO =====================
+function scheduleReconnect(motivo) {
+    if (state.shuttingDown || state.isReconnecting) return;
 
-                if (anu.action === 'add') {
-                    const welcome = `🌟 *BEM-VINDO(A) AO GRUPO!* 🌟\n\n` +
-                                  `👋 Olá @${cleanNumber}!\n` +
-                                  `🏢 Grupo: *${metadata.subject}*\n\n` +
-                                  `📌 *Descrição:* \n${metadata.desc || 'Sem descrição.'}\n\n` +
-                                  `🤖 Eu sou o *${config.botName}* (cbot). Digite *${config.prefix}menu* para ver o que posso fazer!\n\n` +
-                                  `Divirta-se e siga as regras! 🫡 - CarsaiBot`;
-                    await sock.sendMessage(from, { text: welcome, mentions: [id] });
-                } else if (anu.action === 'remove') {
-                    const goodbye = `👋 *ATÉ LOGO!* 🫡\n\n` +
-                                  `@${cleanNumber} saiu do grupo *${metadata.subject}*.\n` +
-                                  `Esperamos que volte um dia! ✨ - CarsaiBot`;
-                    await sock.sendMessage(from, { text: goodbye, mentions: [id] });
-                }
-            }
-        } catch (err) {
-            console.log(colors.error(`Erro no evento group-participants.update: ${err.message}`));
+    state.isReconnecting = true;
+    state.reconnectAttempts += 1;
+    const delay = Math.min(5000 * Math.pow(2, state.reconnectAttempts - 1), MAX_BACKOFF_MS);
+
+    console.log(colors.warning(`[CONEXAO] ${motivo}. Reconectando em ${Math.round(delay / 1000)}s (tentativa ${state.reconnectAttempts})...`));
+
+    state.reconnectTimer = setTimeout(() => {
+        state.isReconnecting = false;
+        startBot();
+    }, delay);
+}
+
+function onConnectionUpdate(sock, update) {
+    const { connection, lastDisconnect } = update;
+
+    if (connection === 'open') {
+        state.reconnectAttempts = 0;
+        console.log(colors.success('[CONEXAO] Bot conectado com sucesso! - CarsaiBot (cbot)'));
+    }
+
+    if (connection === 'close') {
+        const errorCode = lastDisconnect?.error instanceof Boom
+            ? lastDisconnect.error?.output?.statusCode
+            : undefined;
+
+        if (state.shuttingDown) {
+            console.log(colors.info('[CONEXAO] Encerramento solicitado. Nao vamos reconectar.'));
+            return;
         }
-    });
 
+        if (errorCode === DisconnectReason.loggedOut) {
+            console.log(colors.error('[CONEXAO] Sessao desconectada pelo WhatsApp (loggedOut).'));
+            console.log(colors.warning('Para parear novamente, limpe a sessao com: npm run limpar-sessao'));
+            gracefulShutdown('loggedOut');
+            return;
+        }
+
+        if (errorCode === DisconnectReason.connectionReplaced) {
+            scheduleReconnect('Sessao substituida por outra conexao aberta com a mesma conta');
+            return;
+        }
+
+        scheduleReconnect(`Conexao fechada (codigo ${errorCode ?? 'desconhecido'})`);
+    }
+}
+
+// ===================== HANDLERS DE MENSAGENS =====================
+function extractText(msg) {
+    const m = msg.message;
+    if (!m) return '';
+    return (
+        m.conversation ||
+        m.extendedTextMessage?.text ||
+        m.imageMessage?.caption ||
+        m.videoMessage?.caption ||
+        m.documentWithCaptionMessage?.message?.documentMessage?.caption ||
+        ''
+    );
+}
+
+function isBotAdmin(sock, from, botNumber) {
+    return sock.groupMetadata(from)
+        .then(metadata => {
+            const admins = metadata.participants.filter(p => p.admin !== null).map(p => p.id);
+            return { metadata, admins };
+        })
+        .catch(err => {
+            console.log(colors.error(`[GRUPO] Erro ao buscar metadata de ${from}: ${err.message}`));
+            return { metadata: null, admins: [] };
+        });
+}
+
+function registerMessageHandlers(sock) {
+    // ---- Comandos, antilink e auto-sticker ----
     sock.ev.on('messages.upsert', async (m) => {
         try {
             if (m.type !== 'notify') return;
 
             const msg = m.messages[0];
-            if (!msg.message) return; // Removida validação msg.key.fromMe para permitir auto-resposta
+            if (!msg.message) return;
 
-            const from = msg.key.remoteJid;
+            const from = msg.key.remoteJid || '';
+            // Ignora status, listas de broadcast e mensagens de protocolo
+            if (from === 'status@broadcast' || from.endsWith('@broadcast')) return;
+            if (msg.message.protocolMessage || msg.message.reactionMessage || msg.message.senderKeyDistributionMessage) return;
+
             const isGroup = from.endsWith('@g.us');
             const sender = msg.key.participant || from;
-            const userName = msg.pushName || "Usuário";
-            const botNumber = sock.user.id.split(':')[0] + '@s.whatsapp.net';
+            const userName = msg.pushName || 'Usuario';
+            const botNumber = sock.user?.id ? `${sock.user.id.split(':')[0]}@s.whatsapp.net` : '';
 
-            // Extração de texto
-            let text = '';
-            
-            if (msg.message.conversation) {
-                text = msg.message.conversation;
-            } else if (msg.message.extendedTextMessage?.text) {
-                text = msg.message.extendedTextMessage.text;
-            } else if (msg.message.imageMessage?.caption) {
-                text = msg.message.imageMessage.caption;
-            } else if (msg.message.videoMessage?.caption) {
-                text = msg.message.videoMessage.caption;
-            } else if (msg.message.documentWithCaptionMessage?.message?.documentMessage?.caption) {
-                text = msg.message.documentWithCaptionMessage.message.documentMessage.caption;
-            }
-
-            // Ignorar se não houver texto
+            const text = extractText(msg);
             if (!text) return;
 
-            // DEBUG: Log da mensagem recebida
-            console.log(colors.info(`📥 Mensagem de ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
+            console.log(colors.info(`[MSG] ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
 
-            // Lógica Antilink
-            if (isGroup && text.includes('chat.whatsapp.com')) {
+            // ===== ANTILINK =====
+            if (isGroup && config.antilink && text.includes('chat.whatsapp.com')) {
                 const db = readDB();
                 const antilinkActive = db[from]?.antilink || false;
 
                 if (antilinkActive) {
-                    const metadata = await sock.groupMetadata(from);
-                    const participants = metadata.participants;
-                    
-                    // Identificar Admins
-                    const admins = participants.filter(p => p.admin !== null).map(p => p.id);
+                    const { metadata, admins } = await isBotAdmin(sock, from, botNumber);
                     const isAdmin = admins.includes(sender);
-                    
-                    if (!isAdmin) {
-                        console.log(colors.warning(`ANTILINK: Link detectado de ${userName} no grupo ${metadata.subject}`));
-                        await sock.sendMessage(from, { delete: msg.key });
-                        await sock.groupParticipantsUpdate(from, [sender], "remove");
+
+                    if (metadata && !isAdmin) {
+                        console.log(colors.warning(`[ANTILINK] Link detectado de ${userName} no grupo ${metadata.subject}`));
+                        try {
+                            await sock.sendMessage(from, { delete: msg.key });
+                            await sock.groupParticipantsUpdate(from, [sender], 'remove');
+                        } catch (err) {
+                            console.log(colors.error(`[ANTILINK] Falha ao remover ${sender}: ${err.message}. Verifique se o bot e administrador do grupo.`));
+                        }
                         return;
                     }
                 }
             }
 
-            // Verificar se é comando
+            // ===== COMANDOS =====
             if (text.startsWith(config.prefix)) {
                 const args = text.slice(config.prefix.length).trim().split(/ +/);
-                const commandName = args.shift().toLowerCase();
+                const commandName = (args.shift() || '').toLowerCase();
 
-                // Verificação de Admin em Grupos
-                if (isGroup) {
-                    const metadata = await sock.groupMetadata(from);
-                    const participants = metadata.participants;
-                    const botAdmin = participants.find(p => p.id === botNumber)?.admin !== null;
-                    
-                    if (!botAdmin) {
-                        console.log(colors.warning(`⚠️ Ignorando comando ${commandName} no grupo ${metadata.subject} (Bot não é admin)`));
+                // "!" sem comando
+                if (!commandName) return;
+
+                // Comando embutido: reload (apenas dono)
+                if (commandName === 'reload') {
+                    const senderNumber = sender.split('@')[0];
+                    const ownerNumber = String(config.ownerNumber).replace(/[^0-9]/g, '');
+                    if (senderNumber !== ownerNumber) {
+                        await sock.sendMessage(from, { text: 'Apenas o dono do bot pode usar este comando. - CarsaiBot' });
+                        return;
+                    }
+                    state.commands = loadCommands();
+                    await sock.sendMessage(from, {
+                        text: `Comandos recarregados! Total: ${state.commands.size} comandos disponiveis. - CarsaiBot`
+                    });
+                    return;
+                }
+
+                // Verificacao opcional de admin do bot no grupo
+                if (isGroup && config.requireBotAdminInGroups && botNumber) {
+                    const { metadata, admins } = await isBotAdmin(sock, from, botNumber);
+                    if (metadata && !admins.includes(botNumber)) {
+                        console.log(colors.warning(`[GRUPO] Ignorando comando ${commandName} em ${metadata.subject} (bot nao e admin)`));
                         return;
                     }
                 }
 
-                console.log(colors.info(`🔧 Comando detectado: ${commandName} por ${userName}`));
+                console.log(colors.info(`[CMD] ${commandName} por ${userName}`));
 
-                // Simular "Digitando..."
-                await sock.sendPresenceUpdate('composing', from);
+                try {
+                    await sock.sendPresenceUpdate('composing', from);
+                } catch (_) { /* presenca e best-effort */ }
 
-                const command = commands.get(commandName);
-                
+                const command = state.commands.get(commandName);
+
                 if (command) {
                     try {
-                        await command.executar(sock, msg, args, { readDB, saveDB });
-                        console.log(colors.success(`✅ Comando ${commandName} executado com sucesso`));
+                        await command.executar(sock, msg, args, { readDB, saveDB, config, state });
+                        console.log(colors.success(`[CMD] ${commandName} executado com sucesso`));
                     } catch (error) {
-                        console.log(colors.error(`❌ Erro ao executar ${commandName}: ${error.message}`));
-                        console.log(error.stack);
-                        
-                        await sock.sendMessage(from, { 
-                            text: "❌ Ocorreu um erro ao executar este comando.\n\n" +
-                                  "💡 *Erro técnico:* " + error.message.substring(0, 100)
-                        });
+                        console.log(colors.error(`[CMD] Erro ao executar ${commandName}: ${error.message}`));
+                        if (error.stack) console.log(error.stack);
+
+                        await sock.sendMessage(from, {
+                            text: 'Ocorreu um erro ao executar este comando.\n\n' +
+                                  'Erro tecnico: ' + String(error.message).substring(0, 150)
+                        }).catch(() => {});
                     }
                 } else {
-                    console.log(colors.warning(`⚠️ Comando desconhecido: ${commandName}`));
-                    
-                    // Sugerir comando similar
-                    const availableCommands = Array.from(commands.keys());
-                    const similarCommand = availableCommands.find(cmd => 
+                    console.log(colors.warning(`[CMD] Comando desconhecido: ${commandName}`));
+
+                    // Sugere comando similar
+                    const availableCommands = Array.from(state.commands.keys());
+                    const similarCommand = availableCommands.find(cmd =>
                         cmd.includes(commandName) || commandName.includes(cmd)
                     );
-                    
-                    let response = `❌ Comando *${commandName}* não encontrado.`;
+
+                    let response = `Comando "${commandName}" nao encontrado.`;
                     if (similarCommand) {
-                        response += `\n💡 Você quis dizer *${config.prefix}${similarCommand}*?`;
+                        response += `\nVoce quis dizer "${config.prefix}${similarCommand}"?`;
                     }
-                    response += `\n\n📝 Use *${config.prefix}menu* para ver todos os comandos disponíveis. - CarsaiBot`;
-                    
-                    await sock.sendMessage(from, { text: response });
+                    response += `\n\nUse "${config.prefix}menu" para ver todos os comandos disponiveis. - CarsaiBot`;
+
+                    await sock.sendMessage(from, { text: response }).catch(() => {});
                 }
-            } 
-            // Lógica de Auto-Sticker
+            }
+            // ===== AUTO-STICKER =====
             else if (config.autoSticker && (msg.message.imageMessage || msg.message.videoMessage)) {
                 const caption = msg.message.imageMessage?.caption || msg.message.videoMessage?.caption;
                 if (caption === 's' || caption === 'S' || caption === 'figurinha' || caption === 'sticker') {
-                    
-                    // Verificação de Admin para Auto-Sticker em Grupos
-                    if (isGroup) {
-                        const metadata = await sock.groupMetadata(from);
-                        const participants = metadata.participants;
-                        const botAdmin = participants.find(p => p.id === botNumber)?.admin !== null;
-                        if (!botAdmin) return;
+
+                    if (isGroup && botNumber) {
+                        const { admins } = await isBotAdmin(sock, from, botNumber);
+                        if (admins.length && !admins.includes(botNumber)) return;
                     }
 
-                    console.log(colors.info(`🎨 Auto-Sticker solicitado por ${userName}`));
-                    
+                    console.log(colors.info(`[STICKER] Solicitado por ${userName}`));
+
                     try {
-                        const stickerCommand = commands.get('sticker') || commands.get('figurinha') || commands.get('s');
+                        const stickerCommand = state.commands.get('sticker') || state.commands.get('figurinha') || state.commands.get('s');
                         if (stickerCommand) {
-                            await stickerCommand.executar(sock, msg, [], { readDB, saveDB });
+                            await stickerCommand.executar(sock, msg, [], { readDB, saveDB, config, state });
                         } else {
-                            await sock.sendMessage(from, { 
-                                text: "⚠️ Comando de sticker não disponível. Use !figurinha"
-                            });
+                            await sock.sendMessage(from, {
+                                text: `Comando de sticker nao disponivel. Use ${config.prefix}figurinha`
+                            }).catch(() => {});
                         }
                     } catch (stickerError) {
-                        console.log(colors.error(`Erro ao criar sticker: ${stickerError.message}`));
+                        console.log(colors.error(`[STICKER] Erro: ${stickerError.message}`));
                     }
                 }
             }
         } catch (generalError) {
-            console.log(colors.error(`❌ ERRO GERAL no processamento: ${generalError.message}`));
-            console.log(generalError.stack);
+            console.log(colors.error(`[ERRO GERAL] no processamento: ${generalError.message}`));
+            if (generalError.stack) console.log(generalError.stack);
         }
     });
 
-    // Conexão WhatsApp
-    sock.ev.on('connection.update', (update) => {
-        const { connection } = update;
-        if (connection === 'open') {
-            console.log(colors.success('✅ Conexão WhatsApp estabelecida! - CarsaiBot (cbot)'));
-        }
-    });
+    // ---- Boas-vindas / despedida ----
+    sock.ev.on('group-participants.update', async (anu) => {
+        try {
+            const from = anu.id;
+            if (!from || !from.endsWith('@g.us')) return;
 
-    // Comando para recarregar comandos (apenas dono)
-    sock.ev.on('messages.upsert', async (m) => {
-        if (m.type !== 'notify') return;
-        
-        const msg = m.messages[0];
-        if (!msg.message) return;
-        
-        const from = msg.key.remoteJid;
-        const sender = msg.key.participant || from;
-        
-        let text = '';
-        if (msg.message.conversation) text = msg.message.conversation;
-        else if (msg.message.extendedTextMessage?.text) text = msg.message.extendedTextMessage.text;
-        
-        if (text === `${config.prefix}reload` && sender.includes(config.ownerNumber)) {
-            commands = loadCommands();
-            await sock.sendMessage(from, { 
-                text: `✅ Comandos recarregados!\n📊 Total: ${commands.size} comandos disponíveis. - CarsaiBot`
-            });
+            const metadata = await sock.groupMetadata(from).catch(() => null);
+            if (!metadata) return;
+
+            for (const participant of anu.participants) {
+                const id = typeof participant === 'string' ? participant : participant.id;
+                const cleanNumber = id.split('@')[0];
+
+                if (anu.action === 'add') {
+                    const welcome = `BEM-VINDO(A) AO GRUPO!\n\n` +
+                        `Ola @${cleanNumber}!\n` +
+                        `Grupo: ${metadata.subject}\n\n` +
+                        `Descricao: ${metadata.desc || 'Sem descricao.'}\n\n` +
+                        `Eu sou o ${config.botName} (cbot). Digite ${config.prefix}menu para ver o que posso fazer!\n\n` +
+                        `Divirta-se e siga as regras! - CarsaiBot`;
+                    await sock.sendMessage(from, { text: welcome, mentions: [id] }).catch(() => {});
+                } else if (anu.action === 'remove') {
+                    const goodbye = `ATE LOGO!\n\n` +
+                        `@${cleanNumber} saiu do grupo ${metadata.subject}.\n` +
+                        `Esperamos que volte um dia! - CarsaiBot`;
+                    await sock.sendMessage(from, { text: goodbye, mentions: [id] }).catch(() => {});
+                }
+            }
+        } catch (err) {
+            console.log(colors.error(`[GRUPO] Erro no evento group-participants.update: ${err.message}`));
         }
     });
 }
 
-// Tratamento de erros não capturados
+// ===================== BOOT =====================
+async function startBot() {
+    const sock = await startSocket();
+    state.sock = sock;
+
+    // Recarrega os comandos a cada boot/reconexao para pegar alteracoes no disco
+    state.commands = loadCommands();
+
+    sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
+    registerMessageHandlers(sock);
+
+    console.log(colors.success(`\n${config.botName} (cbot) v${config.versao} iniciado!`));
+    console.log(colors.info(`Prefixo: ${config.prefix}`));
+    console.log(colors.info(`Comandos carregados: ${state.commands.size}`));
+    console.log(colors.info(`Fuso horario: ${config.timezone}\n`));
+
+    return sock;
+}
+
+// ===================== ENCERRAMENTO GRACIOSO =====================
+function gracefulShutdown(signal) {
+    if (state.shuttingDown) return;
+    state.shuttingDown = true;
+
+    console.log(colors.info(`\n[SAIDA] Recebido ${signal}. Encerrando o bot com seguranca...`));
+
+    if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+
+    try {
+        if (state.sock) state.sock.end(new Error('Encerramento manual'));
+    } catch (_) { /* socket pode ja estar fechado */ }
+
+    setTimeout(() => process.exit(0), 500);
+}
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+
+// Erros nao capturados: mantem o bot vivo sempre que possivel
 process.on('uncaughtException', (err) => {
-    console.log(colors.error(`💥 ERRO NÃO CAPTURADO: ${err.message}`));
-    console.log(err.stack);
+    console.log(colors.error(`[ERRO NAO CAPTURADO] ${err.message}`));
+    if (err.stack) console.log(err.stack);
 });
 
-process.on('unhandledRejection', (reason, promise) => {
-    console.log(colors.error(`💥 PROMISE REJEITADA: ${reason}`));
+process.on('unhandledRejection', (reason) => {
+    console.log(colors.error(`[PROMISE REJEITADA] ${reason}`));
 });
 
-main().catch(err => {
-    console.log(colors.error(`💀 ERRO FATAL: ${err.message}`));
-    console.log(err.stack);
-    process.exit(1);
-});
+// ===================== MAIN =====================
+async function main() {
+    showBanner();
+
+    // Verificacao de chave de ativacao
+    if (!validateSession(config.activationKey)) {
+        console.log(colors.error('\n[ERRO DE ATIVACAO]'));
+        console.log(colors.warning('Chave de ativacao invalida ou ausente no arquivo configuration.js'));
+        console.log(colors.info('Por favor, insira uma chave valida para iniciar o bot.\n'));
+        process.exit(1);
+    }
+
+    if (!validateConfig()) {
+        console.log(colors.warning('[CONFIG] Corrija os problemas acima para um funcionamento completo. Iniciando mesmo assim...\n'));
+    }
+
+    try {
+        await startBot();
+    } catch (err) {
+        console.log(colors.error(`[ERRO FATAL] Falha ao iniciar: ${err.message}`));
+        if (err.stack) console.log(err.stack);
+        scheduleReconnect('Falha na inicializacao do socket');
+    }
+}
+
+main();
+
 /* CarsaiBot - cbot - carsai */

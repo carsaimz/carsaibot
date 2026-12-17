@@ -4,6 +4,38 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-18
+
+### Corrigido
+
+- **Crash na inicialização `ERR_MODULE_NOT_FOUND ... @cacheable/memory/dist/index.mjs`**: versões do ecossistema `@cacheable`/`cacheable` (dependências do Baileys) agora são fixadas via `overrides` no `package.json`, impedindo cópias aninhadas dessincronizadas na `node_modules` (causa típica de `npm audit fix --force` em hospedagens Pterodactyl/wispbyte).
+- **Reconexão quebrada**: em quedas de conexão, o socket era recriado sem os handlers de comandos e o bot deixava de responder silenciosamente. A reconexão agora é centralizada no `index.js`: todo socket novo recebe todos os comandos reanexados.
+- **Falha de rede na inicialização**: `fetchLatestBaileysVersion` falhando (sem internet) derrubava o bot. Agora há fallback para a versão embutida do Baileys.
+- **Corrupção do banco de grupos**: `database/groups.json` agora é gravado de forma atômica (arquivo temporário + rename).
+- **Mensagens de status/broadcast/protocolo** não são mais processadas; `!` sem comando é ignorado com segurança.
+- **Avisos `install scripts blocked`**: `allowScripts` declarado no `package.json` para `@whiskeysockets/baileys` e `protobufjs`.
+
+### Alterado
+
+- **Versão do projeto: 2.0.1 → 0.1.0** (nova base de código).
+- **Dependências removidas (não utilizadas pelo código)**: `axios-cookiejar-support`, `tough-cookie`, `node-cron`, `fluent-ffmpeg`, `node-fetch`, `qrcode-terminal`, `form-data`, `crypto` (built-in do Node) e `@vitalets/google-translate-api`. Remove as cadeias de vulnerabilidades de `@fastify/busboy` (high), `uuid` (moderate) e outras reportadas pelo `npm audit` sem precisar de `--force`.
+- **Dependências atualizadas**: `cheerio` `1.0.0-rc.12` → `^1.2.0` (corrige vulnerabilidade `css-what`), `axios` → `^1.22.0`, `@whiskeysockets/baileys` → `^7.2.3`, `minimatch` fixado em `3.1.5` (corrige ReDoS do `yt-search`/`redstar`).
+- **`nodemon` removido**: `npm run dev` agora usa `node --watch` nativo.
+- **`configuration.js`** suporta variáveis de ambiente (sobrescrevem os valores padrão sem editar o arquivo) e expõe `versao`, `timezone` e novas opções de comportamento.
+- **Banner e logs** mostram a versão real do `package.json` e usam o fuso configurado.
+
+### Adicionado
+
+- **`npm run setup`** (`scripts/setup.js`): reinstalação limpa automática (apaga `node_modules` + lockfile, reinstala e valida).
+- **`npm run verificar`** (`scripts/verificar-deps.js`): diagnóstico de dependências, incluindo verificação de integridade do `@cacheable/memory` (dist/index.mjs e index.cjs).
+- **`!reload` embutido** no núcleo, restrito ao dono configurado em `ownerNumber`.
+- **Encerramento gracioso** em SIGINT/SIGTERM (fecha o socket, não reconecta).
+- **`.gitignore`** (antes o repositório não ignorava `node_modules` nem a sessão do WhatsApp).
+- **`eslint.config.js`** mínimo para o script `npm run lint`.
+- **Backoff exponencial** na reconexão (5s → 10s → ... máx. 5min) e proteção contra reconexão duplicada.
+- **`start.sh`** e **`install.sh`** reescritos: checam Node, rodam o diagnóstico e sempre instalam a partir do `package.json`.
+
+
 ## [2.0.1] - 2026-01-19
 
 ### 🎉 **NOVOS COMANDOS DE DOWNLOAD**

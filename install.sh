@@ -1,51 +1,34 @@
 #!/bin/bash
-clear 
-echo "📦 Instalador de Dependências"
-echo "==============================="
+# install.sh - Instalador de dependencias do CarsaiBot (cbot)
+#
+# IMPORTANTE: instale SEMPRE a partir do package.json (npm install).
+# Nao instale pacotes avulsos com "npm install <pacote>": isso gera
+# copias aninhadas e versoes dessincronizadas que causam o erro
+# "ERR_MODULE_NOT_FOUND ... @cacheable/memory/dist/index.mjs".
 
-# Perguntar qual gerenciador usar
-read -p "Usar npm ou yarn? (npm/yarn): " manager
+cd "$(dirname "$0")" || exit 1
 
-if [[ "$manager" != "npm" && "$manager" != "yarn" ]]; then
-  echo "❌ Gerenciador inválido. Use 'npm' ou 'yarn'."
-  exit 1
+echo "Instalador de Dependencias - CarsaiBot"
+echo "======================================="
+
+if ! command -v node >/dev/null 2>&1; then
+    echo "ERRO: Node.js nao encontrado. Instale Node 18 ou superior."
+    exit 1
 fi
 
-# Lista de dependências
-dependencies=(
-  "@hapi/boom"
-  "@whiskeysockets/baileys"
-  "@vitalets/google-translate-api"
-  "axios"
-  "chalk"
-  "fluent-ffmpeg"
-  "gtts"
-  "moment-timezone"
-  "node-fetch"
-  "pino"
-  "qrcode"
-  "qrcode-terminal"
-  "yt-search"
-  "ytdl-core"
-  "cheerio"
-  "googleapis"
-  "instagram-web-api"
-  "megajs"
-  "wa-sticker-formatter"
-  "gif-encoder-2"
-)
+echo "Versao do Node: $(node --version)"
+echo "Versao do npm:  $(npm --version)"
+echo ""
+echo "Instalando dependencias do package.json..."
+npm install --no-audit --no-fund || exit 1
 
-echo "📋 Instalando ${#dependencies[@]} pacotes..."
+echo ""
+echo "Rodando diagnostico de dependencias..."
+node scripts/verificar-deps.js
 
-# Instalar dependências
-if [[ "$manager" == "npm" ]]; then
-  npm init -y 2>/dev/null || true
-  npm install "${dependencies[@]}"
-else
-  yarn init -y 2>/dev/null || true
-  yarn add "${dependencies[@]}"
-fi
-
-echo "✅ Todas as dependências foram instaladas com sucesso usando $manager!"
-echo "📊 Versões instaladas:"
-"$manager" list --depth=0 | grep -E "$(echo "${dependencies[@]}" | tr ' ' '|')" || true
+echo ""
+echo "Se o diagnostico indicar problemas, rode:"
+echo "  npm run setup   (reinstalacao limpa)"
+echo ""
+echo "Depois configure o numero do bot em configuration.js (campo botNumber)"
+echo "ou use a variavel de ambiente BOT_NUMBER. Iniciar com: sh start.sh"
