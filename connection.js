@@ -62,7 +62,7 @@ async function startSocket() {
     const sock = makeWASocket({
         ...(version ? { version } : {}),
         logger: silentLogger,
-        printQRInTerminal: false,
+        printQRInTerminal: true,
         auth: {
             creds: state.creds,
             keys: makeCacheableSignalKeyStore(state.keys, silentLogger),
@@ -90,16 +90,32 @@ async function startSocket() {
         if (connection === 'close') botstate.setStatus('reconectando');
     });
 
-    // Sem sessão registrada: solicita código de pareamento por número
+    // Sem sessão registrada: pede número para código de pareamento OU usa QR.
+    // Em hospedagem sem terminal (freesrv/wispbyte) o readline não funciona,
+    // por isso o fallback automático é o QR do painel web (botstate).
     if (!sock.authState?.creds?.registered) {
-        console.log('\n--- CONFIGURACAO DE NUMERO ---');
         let phoneNumber = config.botNumber;
-        if (!phoneNumber) {
-            phoneNumber = await question('Digite o numero do WhatsApp (ex: 258834888228):\n> ');
+        const temTerminal = process.stdin.isTTY === true;
+
+        if (!phoneNumber && temTerminal) {
+            console.log('\n--- CONFIGURACAO DE NUMERO ---');
+            try {
+                phoneNumber = await question('Digite o numero do WhatsApp (ex: 258834888228):\n> ');
+            } catch (_) {
+                phoneNumber = ''; // terminal fechado: cai para o QR
+            }
         }
-        // O Baileys precisa de alguns segundos para o websocket abrir antes
-        // de aceitar o pedido de pareamento.
-        setTimeout(() => requestPairing(sock, phoneNumber), 3000);
+
+        if (phoneNumber) {
+            // O Baileys precisa de alguns segundos para o websocket abrir antes
+            // de aceitar o pedido de pareamento.
+            setTimeout(() => requestPairing(sock, phoneNumber), 3000);
+        } else {
+            stats.pushLog('info', 'Pareamento por QR: escaneie o código no painel web');
+            verticalLog({ event: 'PAREAMENTO', text: 'Sem terminal/numero definido. Pareie escaneando o QR no painel web.' });
+            console.log('\n>>> Pareamento por QR: abra o painel web e escaneie o codigo.\n>>> (Ou defina BOT_NUMBER para receber um codigo de pareamento.)\n');
+            // O QR chega pelo evento connection.update -> botstate.setQr
+        }
     }
 
     return sock;
