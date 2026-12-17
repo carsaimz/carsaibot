@@ -1,28 +1,47 @@
+/**
+ * commands/info.js - Informações do sistema + créditos
+ *
+ * 🔧 CarsaiDev - CarsaiBot (cbot)
+ */
 const config = require('../configuration');
 const os = require('os');
+const { footer } = require('../lib/utils');
 
 module.exports = {
     nome: "info",
-    descricao: "Mostra informações do sistema",
-    categoria: "utilidades",
-    executar: async (sock, msg, commandArgs) => {
+    descricao: "Mostra informações do bot e do sistema",
+    categoria: "informacao",
+    aliases: ["sistema", "sobre", "about"],
+    executar: async (sock, msg) => {
         const fromJid = msg.key.remoteJid;
-        
+
         const memoriaTotal = Math.round(os.totalmem() / (1024 * 1024));
         const memoriaLivre = Math.round(os.freemem() / (1024 * 1024));
         const memoriaUsada = memoriaTotal - memoriaLivre;
         const usoMemoria = Math.round((memoriaUsada / memoriaTotal) * 100);
-        
-        const infoTexto = `💻 *Informações do Sistema*\n\n` +
-                         `🖥️ *Sistema:* ${os.type()} ${os.release()}\n` +
-                         `📊 *CPU:* ${os.cpus()[0].model}\n` +
-                         `🎛️ *Núcleos:* ${os.cpus().length}\n` +
-                         `💾 *Memória:* ${memoriaUsada}MB / ${memoriaTotal}MB (${usoMemoria}%)\n` +
-                         `⏱️ *Uptime:* ${Math.round(process.uptime() / 60)} minutos\n` +
-                         `📦 *Node.js:* ${process.version}\n` +
-                         `🤖 *Bot:* ${config.botName} v${config.versao || '1.0.0'}`;
-        
+        const uptimeMin = Math.round(process.uptime() / 60);
+
+        const infoTexto = `╔═══════════════════════════════╗
+║ 🤖 *INFORMAÇÕES DO BOT*
+╚═══════════════════════════════╝
+
+🔧 *Bot:* ${config.botName} (cbot) v${config.versao}
+👤 *Desenvolvedor:* CarsaiDev
+🏢 *Organização:* Carsai Mozambique
+🌐 *Site:* https://carsaimz.site
+📦 *GitHub:* github.com/carsaimz/carsaibot
+
+💻 *Sistema:*
+🖥️ *Plataforma:* ${os.type()} ${os.release()}
+📊 *CPU:* ${(os.cpus()[0]?.model || '-').substring(0, 40)}
+🎛️ *Núcleos:* ${os.cpus().length}
+💾 *Memória:* ${memoriaUsada}MB / ${memoriaTotal}MB (${usoMemoria}%)
+⚙️ *Node.js:* ${process.version}
+⏱️ *Uptime:* ${uptimeMin} min
+🛡️ *Anti-ban:* fila de envio + delays ativos
+👥 *Grupos:* só responde onde é admin${footer()}`;
+
         await sock.sendMessage(fromJid, { text: infoTexto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - cbot - carsai - CarsaiDev */

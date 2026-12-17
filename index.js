@@ -13,8 +13,9 @@
  * - Filtro de mensagens de status/protocolo e protecao contra "!" sem comando.
  */
 const startSocket = require('./connection');
-const { showBanner, colors } = require('./lib/utils');
+const { showBanner, colors, footer } = require('./lib/utils');
 const { validateSession } = require('./lib/system');
+const { wrapWithSendQueue } = require('./lib/queue');
 const config = require('./configuration');
 const { Boom } = require('@hapi/boom');
 const { DisconnectReason } = require('@whiskeysockets/baileys');
@@ -108,6 +109,65 @@ const state = {
 
 const MAX_BACKOFF_MS = 5 * 60 * 1000; // 5 minutos entre tentativas
 
+// ===================== ANTI-SPAM / ANTI-BAN =====================
+// Cooldown por usuário: impede que uma pessoa dispare comandos em rajada
+const lastCommandAt = new Map(); // sender -> timestamp do último comando
+
+// Limite global por chat: no max. maxCommandsPerMinute comandos por minuto
+const chatCommandLog = new Map(); // jid -> array de timestamps
+
+// Cache do status de admin do bot por grupo (evita groupMetadata a cada msg)
+const adminCache = new Map(); // jid -> { isAdmin, expires }
+
+function isOwner(sender) {
+    const senderNumber = sender.split('@')[0];
+    const ownerNumber = String(config.ownerNumber).replace(/[^0-9]/g, '');
+    return senderNumber === ownerNumber;
+}
+
+function checkUserCooldown(sender) {
+    if (isOwner(sender)) return true;
+    const now = Date.now();
+    const last = lastCommandAt.get(sender) || 0;
+    if (now - last < config.commandCooldown) return false;
+    lastCommandAt.set(sender, now);
+    return true;
+}
+
+function checkChatRate(jid) {
+    const now = Date.now();
+    const log = (chatCommandLog.get(jid) || []).filter(t => now - t < 60000);
+    if (log.length >= config.maxCommandsPerMinute) {
+        chatCommandLog.set(jid, log);
+        return false;
+    }
+    log.push(now);
+    chatCommandLog.set(jid, log);
+    return true;
+}
+
+// Consulta se o bot é admin no grupo, com cache de 10 minutos
+async function isBotGroupAdmin(sock, jid, botNumber) {
+    const cached = adminCache.get(jid);
+    if (cached && Date.now() < cached.expires) return cached.isAdmin;
+
+    const metadata = await sock.groupMetadata(jid).catch(() => null);
+    if (!metadata) {
+        adminCache.set(jid, { isAdmin: false, expires: Date.now() + 30000 });
+        return false;
+    }
+    const admins = metadata.participants
+        .filter(p => p.admin === 'admin' || p.admin === 'superadmin')
+        .map(p => p.id);
+    const isAdmin = admins.includes(botNumber);
+    adminCache.set(jid, { isAdmin, expires: Date.now() + (config.adminCacheTTL * 1000) });
+    return isAdmin;
+}
+
+function invalidateAdminCache(jid) {
+    if (jid) adminCache.delete(jid);
+}
+
 // ===================== VALIDACAO DE CONFIGURACAO =====================
 function validateConfig() {
     const problemas = [];
@@ -196,17 +256,7 @@ function extractText(msg) {
     );
 }
 
-function isBotAdmin(sock, from, botNumber) {
-    return sock.groupMetadata(from)
-        .then(metadata => {
-            const admins = metadata.participants.filter(p => p.admin !== null).map(p => p.id);
-            return { metadata, admins };
-        })
-        .catch(err => {
-            console.log(colors.error(`[GRUPO] Erro ao buscar metadata de ${from}: ${err.message}`));
-            return { metadata: null, admins: [] };
-        });
-}
+// (isBotAdmin antigo removido: substituido por isBotGroupAdmin com cache)
 
 function registerMessageHandlers(sock) {
     // ---- Comandos, antilink e auto-sticker ----
@@ -232,20 +282,35 @@ function registerMessageHandlers(sock) {
 
             console.log(colors.info(`[MSG] ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
 
+            // ===== PORTÃO DE GRUPO: bot responde apenas onde é ADMIN =====
+            // Privado sempre responde. Em grupos sem admin, comandos são
+            // ignorados silenciosamente (com aviso no log, sem mensagem).
+            if (isGroup && config.requireBotAdminInGroups && botNumber) {
+                const botIsAdmin = await isBotGroupAdmin(sock, from, botNumber);
+                if (!botIsAdmin) {
+                    console.log(colors.warning(`[GRUPO] Ignorando "${text.substring(0, 30)}" em ${from} (bot nao e admin)`));
+                    return;
+                }
+            }
+
             // ===== ANTILINK =====
             if (isGroup && config.antilink && text.includes('chat.whatsapp.com')) {
                 const db = readDB();
                 const antilinkActive = db[from]?.antilink || false;
 
                 if (antilinkActive) {
-                    const { metadata, admins } = await isBotAdmin(sock, from, botNumber);
+                    const metadata = await sock.groupMetadata(from).catch(() => null);
+                    const admins = metadata
+                        ? metadata.participants.filter(p => p.admin !== null).map(p => p.id)
+                        : [];
                     const isAdmin = admins.includes(sender);
 
                     if (metadata && !isAdmin) {
-                        console.log(colors.warning(`[ANTILINK] Link detectado de ${userName} no grupo ${metadata.subject}`));
+                        console.log(colors.warning(`[ANTILINK] Link detectado de ${userName}`));
                         try {
                             await sock.sendMessage(from, { delete: msg.key });
                             await sock.groupParticipantsUpdate(from, [sender], 'remove');
+                            invalidateAdminCache(from);
                         } catch (err) {
                             console.log(colors.error(`[ANTILINK] Falha ao remover ${sender}: ${err.message}. Verifique se o bot e administrador do grupo.`));
                         }
@@ -264,9 +329,7 @@ function registerMessageHandlers(sock) {
 
                 // Comando embutido: reload (apenas dono)
                 if (commandName === 'reload') {
-                    const senderNumber = sender.split('@')[0];
-                    const ownerNumber = String(config.ownerNumber).replace(/[^0-9]/g, '');
-                    if (senderNumber !== ownerNumber) {
+                    if (!isOwner(sender)) {
                         await sock.sendMessage(from, { text: 'Apenas o dono do bot pode usar este comando. - CarsaiBot' });
                         return;
                     }
@@ -277,13 +340,22 @@ function registerMessageHandlers(sock) {
                     return;
                 }
 
-                // Verificacao opcional de admin do bot no grupo
-                if (isGroup && config.requireBotAdminInGroups && botNumber) {
-                    const { metadata, admins } = await isBotAdmin(sock, from, botNumber);
-                    if (metadata && !admins.includes(botNumber)) {
-                        console.log(colors.warning(`[GRUPO] Ignorando comando ${commandName} em ${metadata.subject} (bot nao e admin)`));
-                        return;
-                    }
+                // ===== PROTEÇÕES ANTI-SPAM (antes de executar qualquer comando) =====
+                // 1) Cooldown por usuário
+                if (!checkUserCooldown(sender)) {
+                    console.log(colors.warning(`[ANTISPAM] ${userName} em cooldown (${config.commandCooldown}ms)`));
+                    await sock.sendMessage(from, {
+                        text: `⏳ *Calma aí!* Aguarde alguns segundos antes de usar outro comando. (anti-spam)${footer()}`
+                    }).catch(() => {});
+                    return;
+                }
+                // 2) Limite de comandos por chat por minuto
+                if (!checkChatRate(from)) {
+                    console.log(colors.warning(`[ANTISPAM] Limite de ${config.maxCommandsPerMinute} cmd/min atingido em ${from}`));
+                    await sock.sendMessage(from, {
+                        text: `🚦 *Muitos comandos por minuto!* Aguarde um momento antes de continuar.${footer()}`
+                    }).catch(() => {});
+                    return;
                 }
 
                 console.log(colors.info(`[CMD] ${commandName} por ${userName}`));
@@ -296,15 +368,16 @@ function registerMessageHandlers(sock) {
 
                 if (command) {
                     try {
-                        await command.executar(sock, msg, args, { readDB, saveDB, config, state });
+                        await command.executar(sock, msg, args, { readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache });
                         console.log(colors.success(`[CMD] ${commandName} executado com sucesso`));
                     } catch (error) {
                         console.log(colors.error(`[CMD] Erro ao executar ${commandName}: ${error.message}`));
                         if (error.stack) console.log(error.stack);
 
                         await sock.sendMessage(from, {
-                            text: 'Ocorreu um erro ao executar este comando.\n\n' +
-                                  'Erro tecnico: ' + String(error.message).substring(0, 150)
+                            text: '❌ Ocorreu um erro ao executar este comando.\n\n' +
+                                  'Erro técnico: ' + String(error.message).substring(0, 150) +
+                                  footer()
                         }).catch(() => {});
                     }
                 } else {
@@ -316,11 +389,11 @@ function registerMessageHandlers(sock) {
                         cmd.includes(commandName) || commandName.includes(cmd)
                     );
 
-                    let response = `Comando "${commandName}" nao encontrado.`;
+                    let response = `❓ Comando "${commandName}" não encontrado.`;
                     if (similarCommand) {
-                        response += `\nVoce quis dizer "${config.prefix}${similarCommand}"?`;
+                        response += `\nVocê quis dizer "${config.prefix}${similarCommand}"?`;
                     }
-                    response += `\n\nUse "${config.prefix}menu" para ver todos os comandos disponiveis. - CarsaiBot`;
+                    response += `\n\nUse "${config.prefix}menu" para ver todos os comandos disponiveis.${footer()}`;
 
                     await sock.sendMessage(from, { text: response }).catch(() => {});
                 }
@@ -329,12 +402,6 @@ function registerMessageHandlers(sock) {
             else if (config.autoSticker && (msg.message.imageMessage || msg.message.videoMessage)) {
                 const caption = msg.message.imageMessage?.caption || msg.message.videoMessage?.caption;
                 if (caption === 's' || caption === 'S' || caption === 'figurinha' || caption === 'sticker') {
-
-                    if (isGroup && botNumber) {
-                        const { admins } = await isBotAdmin(sock, from, botNumber);
-                        if (admins.length && !admins.includes(botNumber)) return;
-                    }
-
                     console.log(colors.info(`[STICKER] Solicitado por ${userName}`));
 
                     try {
@@ -343,7 +410,7 @@ function registerMessageHandlers(sock) {
                             await stickerCommand.executar(sock, msg, [], { readDB, saveDB, config, state });
                         } else {
                             await sock.sendMessage(from, {
-                                text: `Comando de sticker nao disponivel. Use ${config.prefix}figurinha`
+                                text: `Comando de sticker nao disponivel. Use ${config.prefix}figurinha${footer()}`
                             }).catch(() => {});
                         }
                     } catch (stickerError) {
@@ -366,22 +433,26 @@ function registerMessageHandlers(sock) {
             const metadata = await sock.groupMetadata(from).catch(() => null);
             if (!metadata) return;
 
+            if (anu.action === 'promote' || anu.action === 'demote') {
+                invalidateAdminCache(from);
+            }
+
             for (const participant of anu.participants) {
                 const id = typeof participant === 'string' ? participant : participant.id;
                 const cleanNumber = id.split('@')[0];
 
                 if (anu.action === 'add') {
-                    const welcome = `BEM-VINDO(A) AO GRUPO!\n\n` +
-                        `Ola @${cleanNumber}!\n` +
-                        `Grupo: ${metadata.subject}\n\n` +
-                        `Descricao: ${metadata.desc || 'Sem descricao.'}\n\n` +
-                        `Eu sou o ${config.botName} (cbot). Digite ${config.prefix}menu para ver o que posso fazer!\n\n` +
-                        `Divirta-se e siga as regras! - CarsaiBot`;
+                    const welcome = `╭─⌈ 🎉 *BEM-VINDO(A)!* ⌋─╮\n│\n` +
+                        `├ 👤 Ola @${cleanNumber}!\n` +
+                        `├ 📍 Grupo: *${metadata.subject}*\n` +
+                        `├ 📜 Regras: ${metadata.desc ? metadata.desc.substring(0, 100) + '...' : 'Sem descricao.'}\n│\n` +
+                        `├ 🤖 Eu sou o *${config.botName}* (cbot)\n` +
+                        `├ ✍️ Digite *${config.prefix}menu* para ver tudo!\n` +
+                        `╰───────────────╯\n` +
+                        `Divirta-se e siga as regras!${footer()}`;
                     await sock.sendMessage(from, { text: welcome, mentions: [id] }).catch(() => {});
                 } else if (anu.action === 'remove') {
-                    const goodbye = `ATE LOGO!\n\n` +
-                        `@${cleanNumber} saiu do grupo ${metadata.subject}.\n` +
-                        `Esperamos que volte um dia! - CarsaiBot`;
+                    const goodbye = `👋 *Até logo!*\n\n@${cleanNumber} saiu do grupo *${metadata.subject}*.\nEsperamos que volte um dia!${footer()}`;
                     await sock.sendMessage(from, { text: goodbye, mentions: [id] }).catch(() => {});
                 }
             }
@@ -393,7 +464,12 @@ function registerMessageHandlers(sock) {
 
 // ===================== BOOT =====================
 async function startBot() {
-    const sock = await startSocket();
+    const rawSock = await startSocket();
+
+    // Envolve o socket com a fila anti-ban: TODAS as mensagens enviadas
+    // por qualquer comando passam a ter atraso entre si (protecao contra
+    // banimento e spam). Ver lib/queue.js
+    const sock = wrapWithSendQueue(rawSock);
     state.sock = sock;
 
     // Recarrega os comandos a cada boot/reconexao para pegar alteracoes no disco

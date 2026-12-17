@@ -22,6 +22,7 @@ module.exports = [
                 clearInterval: 'readonly',
                 __dirname: 'readonly',
                 URL: 'readonly',
+                URLSearchParams: 'readonly',
                 TextEncoder: 'readonly',
                 TextDecoder: 'readonly',
             },

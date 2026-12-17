@@ -1,0 +1,44 @@
+/**
+ * commands/creditos.js - Créditos de desenvolvimento do bot
+ *
+ * 🔧 CarsaiDev - CarsaiBot (cbot)
+ */
+const os = require('os');
+const config = require('../configuration');
+const { footer } = require('../lib/utils');
+
+module.exports = {
+    nome: "creditos",
+    descricao: "Mostra os créditos de desenvolvimento",
+    categoria: "informacao",
+    aliases: ["dev", "desenvolvedor", "maker"],
+    exemplo: "!creditos",
+    executar: async (sock, msg) => {
+        const from = msg.key.remoteJid;
+        const uptime = Math.floor(process.uptime() / 60);
+
+        const texto = `╔══════════════════════════════════╗
+║  🔧 *CRÉDITOS DE DESENVOLVIMENTO*
+╚══════════════════════════════════╝
+
+👤 *Desenvolvedor:* CarsaiDev
+🏢 *Organização:* Carsai Mozambique
+🌐 *Site:* https://carsaimz.site
+📦 *Repositório:* github.com/carsaimz/carsaibot
+✉️ *Contacto:* carsaimozambique@gmail.com
+🤝 *Suporte:* suporte.carsaimz@gmail.com
+
+🤖 *Bot:* ${config.botName} (cbot) v${config.versao}
+📚 *Base:* @whiskeysockets/baileys
+⚙️ *Node.js:* ${process.version}
+🖥️ *Servidor:* ${os.hostname() || 'wispbyte'}
+⏱️ *Online há:* ${uptime} min
+📊 *RAM:* ${Math.round(process.memoryUsage().heapUsed / 1024 / 1024)}MB usados
+
+💡 *Parte do ecossistema CarsaiMz*
+🇲🇿 Feito com dedicação em Moçambique${footer()}`;
+
+        await sock.sendMessage(from, { text: texto }, { quoted: msg });
+    }
+};
+/* CarsaiBot - cbot - carsai - CarsaiDev */

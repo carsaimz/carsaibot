@@ -7,6 +7,8 @@
  *
  * Recomendação de segurança: prefira variáveis de ambiente para
  * chaves de API em produção e troque periodicamente.
+ *
+ * 🔧 Desenvolvido por CarsaiDev - CarsaiBot (cbot)
  */
 const { version } = require('./package.json');
 
@@ -22,12 +24,22 @@ const envBool = (key, fallback) => {
     return value === 'true' || value === '1' || value === 'sim';
 };
 
+const envInt = (key, fallback) => {
+    const value = parseInt(process.env[key], 10);
+    return Number.isFinite(value) && value >= 0 ? value : fallback;
+};
+
 module.exports = {
     // ===================== IDENTIDADE =====================
     botName: env('BOT_NAME', 'CarsaiBot'),
     ownerName: env('OWNER_NAME', 'CarsaiDev'),
     logo: 'logo.png',
     versao: version,
+
+    // Créditos de desenvolvimento (aparecem nos menus e respostas)
+    creditos: env('CREDITS', 'CarsaiDev'),
+    siteOficial: 'https://carsaimz.site',
+    repoOficial: 'https://github.com/carsaimz/carsaibot',
 
     // ===================== NÚMEROS =====================
     // Número do bot (usado para gerar o código de pareamento).
@@ -37,18 +49,49 @@ module.exports = {
     // Número do dono/administrador (recebe comandos exclusivos como !reload)
     ownerNumber: env('OWNER_NUMBER', '258861424345'),
 
+    // ===================== APOIO / PAGAMENTOS =====================
+    // Formas de apoiar e manter o projeto (e-Mola / M-Pesa / m-Kesh)
+    pagamentos: {
+        emola: { numero: '874512581', nome: 'Carimo', metodo: 'e-Mola' },
+        mpesa: { numero: '847545020', nome: 'CARIMO', metodo: 'M-Pesa' },
+        mkesh: { numero: '835020143', nome: 'Carimo', metodo: 'm-Kesh' },
+    },
+
     // ===================== COMPORTAMENTO =====================
     prefix: env('BOT_PREFIX', '!'),
     autoSticker: envBool('AUTO_STICKER', true),
     antilink: envBool('ANTILINK', true),
 
+    // ===================== PROTEÇÃO CONTRA BANIMENTO =====================
+    // Atraso (ms) entre cada mensagem enviada pelo bot. Enviar muitas
+    // mensagens em sequência rápida é o principal motivo de ban.
+    // Padrão: 2000ms + jitter aleatório de até 1500ms.
+    messageDelay: envInt('MESSAGE_DELAY', 2000),
+
+    // Jitter máximo (ms) somado ao atraso, para tornar o envio menos robótico
+    messageJitter: envInt('MESSAGE_JITTER', 1500),
+
+    // Intervalo mínimo (ms) entre comandos do MESMO usuário (anti-spam).
+    // O dono do bot é sempre ignorado nesta regra.
+    commandCooldown: envInt('COMMAND_COOLDOWN', 3000),
+
+    // Máximo de comandos por minuto aceitos em um mesmo chat (proteção global)
+    maxCommandsPerMinute: envInt('MAX_CMDS_PER_MIN', 15),
+
+    // Simular "digitação..." antes de responder (torna o bot mais humano)
+    simulateTyping: envBool('SIMULATE_TYPING', true),
+
+    // ===================== RESTRIÇÕES DE GRUPO =====================
+    // Se true, só responde comandos em grupos onde o bot é administrador.
+    // Privado sempre responde. Padrão: true (regra do projeto).
+    requireBotAdminInGroups: envBool('REQUIRE_BOT_ADMIN', true),
+
     // Se true, o bot só responde a admins de grupo (quando aplicável)
     onlyAdminMode: envBool('ONLY_ADMIN_MODE', false),
 
-    // Se true, só responde comandos em grupos onde o bot é administrador.
-    // Padrão false: responde em qualquer grupo (comandos que exigem admin
-    // validam isso por si mesmos).
-    requireBotAdminInGroups: envBool('REQUIRE_BOT_ADMIN', false),
+    // Cache (segundos) do status de admin do bot por grupo, evita
+    // consultar groupMetadata a cada mensagem recebida.
+    adminCacheTTL: envInt('ADMIN_CACHE_TTL', 600),
 
     // Fuso horário usado nos logs e mensagens de horário
     timezone: env('BOT_TIMEZONE', 'Africa/Maputo'),
@@ -70,6 +113,10 @@ module.exports = {
 
     // OMDB API (http://www.omdbapi.com) - comando !filme
     omdbApiKey: env('OMDB_KEY', '7d2ac176'),
+
+    // API de reconhecimento de voz do Chromium (STT) - comando !transcrever
+    // Mantém a chave pública padrão; pode sobrescrever se necessário.
+    speechApiKey: env('SPEECH_KEY', 'AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw'),
 };
 
-/* Este arquivo contém as informações do bot e do dono e alguns estados de modo do bot. É obrigatório trocar o número do bot para o seu número de bot atual. CarsaiBot - cbot */
+/* Este arquivo contém as informações do bot e do dono e alguns estados de modo do bot. É obrigatório trocar o número do bot para o seu número de bot atual. CarsaiBot - cbot - CarsaiDev */

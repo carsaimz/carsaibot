@@ -6,6 +6,47 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 ## [0.1.0] - 2026-12-18
 
+### Adicionado (onda 2 — funcionalidades, comandos e anti-ban)
+
+- **Proteção contra banimento (anti-ban):**
+  - `lib/queue.js`: fila de envio que atravessa **todas** as mensagens do bot — envio sequencial por chat, atraso configurável (`MESSAGE_DELAY`, padrão 2s) + jitter aleatório (até 1,5s) para parecer humano.
+  - Simulação de "digitação..." antes das respostas de texto (`SIMULATE_TYPING`).
+  - Cooldown por usuário (`COMMAND_COOLDOWN`, padrão 3s) e limite de 15 comandos/minuto por chat (`MAX_CMDS_PER_MIN`) — o dono é sempre isento.
+  - `!broadcast` reescrito com `broadcastWithDelay`: ~3,5s entre grupos em vez de 0,5s.
+- **Restrição de grupos:** o bot agora responde apenas em grupos onde é **administrador** (ou no privado). Consulta com cache de 10 min por grupo; ignorado silenciosamente em grupos sem admin. Config: `REQUIRE_BOT_ADMIN` (padrão `true`).
+- **Números de apoio atualizados** (config `pagamentos` + comando `!apoiar`):
+  - e-Mola: **874512581** (Carimo)
+  - M-Pesa: **847545020** (CARIMO)
+  - m-Kesh: **835020143** (Carimo)
+- **Créditos de desenvolvimento CarsaiDev** em todos os menus, boas-vindas, erros e rodapés de comandos.
+- **Menu estilizado e reorganizado** (`!menu`): cabeçalho em caixas, categorias com títulos/contadores, dicas rápidas, números de apoio e créditos. Suporta sub-menus: `!menu download`, `!menu adm`, `!menu voz`, etc.
+- **Novos comandos de voz:**
+  - `!tts <texto>` — texto em nota de voz (Google TTS público, 13 idiomas)
+  - `!transcrever` — nota de voz em texto (STT, respondendo ao áudio)
+- **Novos comandos de conversão:**
+  - `!topdf` — imagem em documento PDF (geração de PDF real, sem FFmpeg)
+  - `!base64` — codifica/decodifica Base64
+- **Novos comandos de figurinhas:**
+  - `!semoji <emoji(s)>` — emoji em figurinha (CDN Twemoji)
+  - `!roubar` — reenvia figurinha com seu pacote/autor (`!take`, `!wm`)
+- **Novos comandos de download:**
+  - `!instagram` — fotos/vídeos/carrosséis do Instagram (GraphQL pública) — corrige crash do `!download` com links de Instagram
+  - `!pinterest` — download por link ou busca
+- **Novos comandos de APIs públicas:**
+  - `!clima <cidade>` — OpenWeatherMap (conserta comando anunciado mas inexistente)
+  - `!noticias [cat]` — NewsAPI (idem)
+  - `!cripto <moeda>` — preços em USD/BRL/MZN (CoinGecko)
+  - `!cambio <valor> <de> <para>` — câmbio diário (open.er-api.com)
+  - `!ip <ip/domínio>` — geolocalização de IP (ip-api.com)
+  - `!encurtar <link>` — encurtador (TinyURL)
+  - `!horoscopo <signo>` — horóscopo diário traduzido para PT
+- **Novos comandos de gestão de comandos (devs):**
+  - `!deletarcmd <nome>` — elimina comando com backup automático (protege comandos essenciais)
+  - `!exemplo [basico|avancado]` — envia **modelo de comando .js para download** (documentação para devs)
+  - `!extraircmd <nome> [text|arquivo]` — reescrito; corrige crash `Buffer.fromJid` → `Buffer.from` e proteção contra path traversal
+  - `!novocmd`/`!atualizarcmd`/`!backupcmd`/`!contarcmd` mantidos e categorizados em `dev`
+- **Novos utilidades:** `!senha [tamanho]` — gerador de senhas com `crypto` seguro.
+
 ### Corrigido
 
 - **Crash na inicialização `ERR_MODULE_NOT_FOUND ... @cacheable/memory/dist/index.mjs`**: versões do ecossistema `@cacheable`/`cacheable` (dependências do Baileys) agora são fixadas via `overrides` no `package.json`, impedindo cópias aninhadas dessincronizadas na `node_modules` (causa típica de `npm audit fix --force` em hospedagens Pterodactyl/wispbyte).

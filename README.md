@@ -35,13 +35,39 @@ Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 - ✅ **Validação de configuração na inicialização** com avisos claros
 - ✅ **Banner e status mostram a versão real** do `package.json` automaticamente
 
+### 🛡️ PROTEÇÃO CONTRA BANIMENTO (anti-ban)
+- ✅ **Fila de envio em todas as mensagens** (`lib/queue.js`) — envio sequencial por chat com atraso de ~2s + jitter aleatório (parece humano, não robô)
+- ✅ **Simulação de "digitação..."** antes de responder
+- ✅ **Cooldown por usuário** (3s) e limite de comandos por minuto por chat — fim do spam
+- ✅ **Broadcast lento e seguro** — ~3,5s entre grupos
+- ✅ **Bot só responde em grupos onde é admin** (ou no privado) — regra padrão do projeto
+
+### 💸 APOIO & PAGAMENTOS
+O bot é gratuito; contribuições ajudam nos custos de servidor:
+
+| Método | Número | Titular |
+|---|---|---|
+| e-Mola | **874512581** | Carimo |
+| M-Pesa | **847545020** | CARIMO |
+| m-Kesh | **835020143** | Carimo |
+
+### 🧩 NOVOS COMANDOS (92+ disponíveis)
+- **Voz:** `!tts` (texto→voz, 13 idiomas) • `!transcrever` (voz→texto)
+- **Conversão:** `!topdf` (imagem→PDF real) • `!base64`
+- **Figurinhas:** `!semoji` (emoji→sticker) • `!roubar` / `!take` (reenvia com seu pacote)
+- **Downloads:** `!instagram` • `!pinterest` • `!download` universal
+- **APIs públicas:** `!clima` • `!noticias` • `!cripto` • `!cambio` • `!ip` • `!encurtar` • `!horoscopo`
+- **Utilidades:** `!senha` • `!creditos` • `!apoiar`
+- **Para devs:** `!novocmd` • `!atualizarcmd` • `!deletarcmd` (com backup) • `!extraircmd` (baixa o código) • `!exemplo` (modelo .js para download) • `!backupcmd` • `!contarcmd`
+- **Menu estilizado:** `!menu` com categorias e sub-menus (`!menu download`, `!menu adm`...)
+
 ### 📦 Recursos já incluídos (versões anteriores)
 
-- **Downloads:** YouTube, TikTok, Instagram, Facebook, Google Drive, MediaFire e MEGA, com detecção automática de plataforma
+- **Downloads:** YouTube, TikTok, Facebook, Google Drive, MediaFire e MEGA, com detecção automática de plataforma
 - **Pesquisa de mídia:** Filmes, séries, animes e atores com TMDB
 - **Economia:** sistema de saldo, mineração e apostas
 - **Grupos:** anti-link, boas-vindas/despedida, administração completa
-- **Utilidades:** tradução, clima, notícias, QR Codes, Wikipedia, calculadora e mais
+- **Utilidades:** tradução, QR Codes, Wikipedia, calculadora e mais
 
 ### ⚠️ REQUISITOS
 - Node.js 18+ (recomendado 20+)
