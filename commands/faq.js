@@ -52,7 +52,7 @@ module.exports = {
         
         const admins = participants.filter(p => p.admin !== null).map(p => p.id);
         const isAdmin = admins.includes(sender);
-        const isOwner = sender.includes(config.ownerNumber);
+        const isOwner = require('../lib/owners').isOwner(sender);
         
         if (!isAdmin && !isOwner) {
             return sock.sendMessage(fromJid, { text: "❌ Apenas administradores podem gerenciar FAQs." });

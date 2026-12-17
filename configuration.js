@@ -49,8 +49,20 @@ module.exports = {
     // Formato internacional, apenas dígitos: 258 + DDI/DDD + número
     botNumber: env('BOT_NUMBER', ''),
 
-    // Número do dono/administrador (recebe comandos exclusivos como !reload)
-    ownerNumber: env('OWNER_NUMBER', '258861424345'),
+    // Número do dono principal (compatibilidade; o dono real pode mudar
+    // no chat com !dono — ver lib/owners.js)
+    get ownerNumber() {
+        // require tardio evita dependência circular configuration <-> owners
+        try { return require('./lib/owners').primaryOwner(); }
+        catch (_) { return (Array.isArray(this.ownerNumbers) && this.ownerNumbers[0]) || '258847545020'; }
+    },
+
+    // Lista de donos do bot (podem ser alterados no chat com !dono).
+    // Os extras ficam em database/owners.json. Formato: apenas dígitos, DDI incluso.
+    ownerNumbers: env('OWNER_NUMBERS', '258847545020,258874512581')
+        .split(',')
+        .map(n => n.replace(/[^0-9]/g, ''))
+        .filter(Boolean),
 
     // ===================== APOIO / PAGAMENTOS =====================
     // Formas de apoiar e manter o projeto (e-Mola / M-Pesa / m-Kesh)
@@ -115,7 +127,10 @@ module.exports = {
     // Na plataforma freesrv/wispbyte o subdomínio abaixo aponta para a porta.
     dashboard: {
         enabled: envBool('DASHBOARD', true),
-        port: envInt('PORT', 3000),
+        // Ordem: PORT (padrão PaaS) -> SERVER_PORT (Pterodactyl/Wispbyte)
+        // -> 13221 (porta atribuída no painel da Wispbyte para carsaibot.freesrv.com).
+        // IMPORTANTE: o servidor escuta em 0.0.0.0 (nunca apenas localhost).
+        port: envInt('PORT', envInt('SERVER_PORT', 13221)),
         password: env('DASH_PASSWORD', 'carsaidev'),
         publicUrl: env('DASHBOARD_URL', 'https://carsaibot.freesrv.com'),
     },

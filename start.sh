@@ -23,4 +23,8 @@ node scripts/verificar-deps.js || {
 echo "============================="
 echo "INICIALIZANDO O BOT"
 echo "============================="
+# Porta do painel web: PORT -> SERVER_PORT -> 13221 (padrao Wispbyte/freesrv).
+# O painel escuta em 0.0.0.0 (todas as interfaces), exigido pela plataforma.
+PORTA_PAINEL="${PORT:-${SERVER_PORT:-13221}}"
+echo "Painel web: 0.0.0.0:${PORTA_PAINEL} (https://carsaibot.freesrv.com)"
 exec node index.js

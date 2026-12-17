@@ -14,7 +14,13 @@ Um bot para WhatsApp robusto, construído com foco em performance, facilidade de
 
 Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
-### 🆕 ATUALIZAÇÃO MAIS RECENTE (painel web, botões, canais)
+### 🆕 ATUALIZAÇÃO MAIS RECENTE (donos, canais próprios, !config, porta da plataforma)
+- ✅ **👥 Multi-dono com gestão no chat** — donos padrão **258847545020** e **258874512581** (via `OWNER_NUMBERS`). Novo comando `!dono`: `!dono` (lista), `!dono add <numero>` e `!dono del <numero>` (só os próprios donos podem alterar; extras guardados em `database/owners.json`). Todos os comandos restritos ao dono passaram a reconhecer TODOS os donos
+- ✅ **📢 Bot só lê os SEUS canais** — já não atua em todos os canais/newsletters: apenas nos registados pelo dono (`database/canais.json`). Registre de dentro do próprio canal com `!canais add aqui` (ou `!id` numa postagem encaminhada). Canais não registados são ignorados silenciosamente
+- ✅ **⚙️ Configurações pelo chat (só donos)** — novo comando `!config`: ver/editar API keys (`!config set openWeatherKey ...`), prefixo, atrasos anti-ban, modos (antilink, simulateTyping, requireBotAdminInGroups...), senha do painel e mais. Aplica na hora, guarda em `database/config.json` e sobrevive a reinícios. `!config reset <chave>` volta ao padrão
+- ✅ **🔌 Porta da plataforma corrigida (freesrv/Wispbyte)** — o painel agora escuta em **0.0.0.0** na porta `PORT` → `SERVER_PORT` → **13221** (porta atribuída no painel da Wispbyte para `carsaibot.freesrv.com`), nunca só em localhost. Novo endpoint `/health` (sem senha) para o health check da plataforma
+
+### 🆕 ATUALIZAÇÃO ANTERIOR (painel web, botões, canais)
 - ✅ **🚀 Painel Web (Dashboard + Analytics)** — inicia automaticamente junto com o bot, no mesmo processo/plataforma. Acesso: **https://carsaibot.freesrv.com** (porta `PORT`, senha via `DASH_PASSWORD`, padrão `carsaidev`). Inclui: mensagens por hora, comandos mais usados, tipos de conversa, uptime, memória, grupos monitorizados, registo de eventos ao vivo, lista de comandos e **QR de pareamento no navegador**
 - ✅ **⌨️ "Digitando..." durante os 5–10 segundos de atraso** — todas as respostas aparecem como se o bot estivesse a digitar antes de enviar (anti-ban + naturalidade). Configurável via `MESSAGE_DELAY` (5000) e `MESSAGE_JITTER` (5000)
 - ✅ **🔘 Botões interativos** — o menu e os atalhos são enviados com botões nativos do WhatsApp (quick_reply), com fallback automático para botões clássicos e texto simples. As respostas dos botões são convertidas em comandos (`cmd:ping` → `!ping`)
@@ -334,14 +340,15 @@ Render, Railway etc.):
 
 | Variável | Configura | Exemplo |
 | --- | --- | --- |
-| `PORT` | Porta do painel web (a plataforma usa esta porta) | `3000` |
+| `PORT` | Porta do painel web (a plataforma usa esta porta) | `13221` |
+| `SERVER_PORT` | Porta alternativa (Pterodactyl/Wispbyte, usada se `PORT` não vier) | `13221` |
 | `DASH_PASSWORD` | Senha do painel web | `mSenhaForte123` |
 | `DASHBOARD_URL` | URL público do painel | `https://carsaibot.freesrv.com` |
 | `MESSAGE_DELAY` | Atraso base anti-ban (ms) | `5000` |
 | `MESSAGE_JITTER` | Jitter somado ao atraso (ms) | `5000` |
 | `ALLOW_CHANNELS` | Bot funciona em Canais (newsletter) | `true` |
 | `BOT_NUMBER` | Número do bot (pareamento) | `258840000000` |
-| `OWNER_NUMBER` | Número do dono | `258860000000` |
+| `OWNER_NUMBERS` | Donos do bot (separados por vírgula) | `258847545020,258874512581` |
 | `BOT_PREFIX` | Prefixo dos comandos | `!` |
 | `BOT_NAME` | Nome exibido do bot | `CarsaiBot` |
 | `ACTIVATION_KEY` | Chave de ativação | `cbot-12345` |

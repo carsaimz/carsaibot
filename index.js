@@ -20,6 +20,9 @@ const { parseButtonPress } = require('./lib/buttons');
 const stats = require('./lib/stats');
 const { startDashboard } = require('./lib/dashboard');
 const config = require('./configuration');
+const owners = require('./lib/owners');
+const channels = require('./lib/channels');
+const runtimeConfig = require('./lib/runtimeconfig');
 const { Boom } = require('@hapi/boom');
 const { DisconnectReason } = require('@whiskeysockets/baileys');
 const fs = require('fs');
@@ -122,10 +125,10 @@ const chatCommandLog = new Map(); // jid -> array de timestamps
 // Cache do status de admin do bot por grupo (evita groupMetadata a cada msg)
 const adminCache = new Map(); // jid -> { isAdmin, expires }
 
-function isOwner(sender) {
-    const senderNumber = sender.split('@')[0];
-    const ownerNumber = String(config.ownerNumber).replace(/[^0-9]/g, '');
-    return senderNumber === ownerNumber;
+// Dono(s): lista gerenciada por lib/owners.js (padrão 258847545020 e
+// 258874512581 + extras adicionados no chat com !dono, só pelos donos)
+function isOwner(sender, altSender) {
+    return owners.isOwner(sender, altSender);
 }
 
 function checkUserCooldown(sender) {
@@ -178,8 +181,8 @@ function validateConfig() {
     if (!config.prefix || typeof config.prefix !== 'string') {
         problemas.push('Prefixo invalido (defina BOT_PREFIX ou edite configuration.js)');
     }
-    if (!config.ownerNumber || !/^[0-9]{8,15}$/.test(config.ownerNumber.replace(/[^0-9]/g, ''))) {
-        problemas.push('ownerNumber parece invalido (use apenas digitos com DDI, ex: 258840000000)');
+    if (!config.ownerNumbers || config.ownerNumbers.length === 0) {
+        problemas.push('Nenhum dono definido (defina OWNER_NUMBERS ou edite configuration.js)');
     }
 
     if (config.openWeatherKey === 'sua_chave_aqui') {
@@ -284,8 +287,13 @@ function registerMessageHandlers(sock) {
             const isGroup = from.endsWith('@g.us');
             const isChannel = from.endsWith('@newsletter'); // Canais (newsletter)
             const sender = msg.key.participant || from;
+            // Em conversas LID (comunidades/canais), o número real pode vir em senderPn
+            const altSender = msg.senderPn || msg.key.participantAlt || '';
             const userName = msg.pushName || 'Usuario';
             const botNumber = sock.user?.id ? `${sock.user.id.split(':')[0]}@s.whatsapp.net` : '';
+
+            // Aprende mapeamento LID -> dono (para comunidades/canais LID)
+            owners.noteSender(sender, altSender);
 
             // Analytics para o painel web (privado / grupo / canal)
             stats.incMsgIn(isGroup ? 'grupo' : isChannel ? 'canal' : 'privado');
@@ -295,10 +303,25 @@ function registerMessageHandlers(sock) {
 
             console.log(colors.info(`[MSG] ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
 
-            // ===== CANAIS (newsletter): o bot responde apenas onde é admin
-            // (o WhatsApp só permite publicar a admins, e o dono também pode
-            // publicar via !postcanal nos canais registados)
-            if (isChannel && !config.allowNewsletters) return;
+            // ===== CANAIS (newsletter): o bot só age nos canais REGISTADOS
+            // pelo dono (database/canais.json) — não lê todos os canais.
+            // Exceção: o próprio dono pode usar !canais / !id / !ping dentro
+            // de um canal ainda não registado, para o poder registar com
+            // "!canais add aqui".
+            if (isChannel) {
+                if (!config.allowNewsletters) return;
+                const registado = channels.isRegistered(from);
+                if (!registado) {
+                    const cmdNome = text.startsWith(config.prefix)
+                        ? text.slice(config.prefix.length).trim().split(/ +/)[0].toLowerCase()
+                        : '';
+                    const podeGerir = ['canais', 'id', 'ping'].includes(cmdNome) && owners.isOwner(sender, altSender);
+                    if (!podeGerir) {
+                        console.log(colors.warning(`[CANAL] Ignorando ${from} (não registado — só os canais do dono são lidos)`));
+                        return;
+                    }
+                }
+            }
 
             // ===== PORTÃO DE GRUPO: bot responde apenas onde é ADMIN =====
             // Privado sempre responde. Em grupos sem admin, comandos são
@@ -388,7 +411,7 @@ function registerMessageHandlers(sock) {
 
                 if (command) {
                     try {
-                        await command.executar(sock, msg, args, { readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache });
+                        await command.executar(sock, msg, args, { readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache, owners, channels });
                         console.log(colors.success(`[CMD] ${commandName} executado com sucesso`));
                     } catch (error) {
                         console.log(colors.error(`[CMD] Erro ao executar ${commandName}: ${error.message}`));
@@ -579,6 +602,15 @@ process.on('unhandledRejection', (reason) => {
 // ===================== MAIN =====================
 async function main() {
     showBanner();
+
+    // ===== CONFIGURAÇÕES ALTERADAS NO CHAT (!config set ...): aplicadas
+    // por cima dos valores padrão do configuration.js a cada arranque
+    try {
+        const aplicados = runtimeConfig.aplicarSalvos();
+        if (aplicados > 0) {
+            console.log(colors.info(`[CONFIG] ${aplicados} configuração(ões) alterada(s) no chat reaplicada(s) (database/config.json)`));
+        }
+    } catch (_) { /* nunca bloqueia o arranque */ }
 
     // Verificacao de chave de ativacao
     if (!validateSession(config.activationKey)) {

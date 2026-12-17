@@ -81,7 +81,7 @@ module.exports = {
         const sender = msg.key.participant || from;
         const senderNumber = sender.split('@')[0];
         const isGroup = from.endsWith('@g.us');
-        const ehDono = senderNumber === String(config.ownerNumber).replace(/[^0-9]/g, '');
+        const ehDono = require('../lib/owners').isOwner(sender);
 
         try {
             // Exemplo 1: restrito ao dono

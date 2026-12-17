@@ -11,7 +11,7 @@ module.exports = {
         const fromJid = msg.key.remoteJid;
         const sender = msg.key.participant || fromJid;
         
-        if (!sender.includes(config.ownerNumber)) {
+        if (!require('../lib/owners').isOwner(sender)) {
             return sock.sendMessage(fromJid, { text: "❌ Comando restrito ao dono do bot." });
         }
         

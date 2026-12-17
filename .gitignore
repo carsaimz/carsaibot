@@ -8,6 +8,8 @@ lib/session_data/
 database/*.tmp
 # Dados de runtime do painel e canais (criados em produção)
 database/stats.json
+database/owners.json
+database/config.json
 database/canais.json
 
 # Ambiente e logs

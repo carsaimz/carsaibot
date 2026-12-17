@@ -4,6 +4,36 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-18 (onda 3 — donos, canais próprios, !config e porta da plataforma)
+
+### Adicionado
+
+- **Multi-dono (owners) com gestão no chat:**
+  - `lib/owners.js`: lista de donos = padrão (`OWNER_NUMBERS`, default `258847545020,258874512581`) + extras guardados em `database/owners.json`.
+  - Novo comando `!dono` (aliases `donos`/`owner`/`owners`): lista, `!dono add <numero>` e `!dono del <numero>` — alterações só pelos próprios donos; donos padrão não podem ser removidos (o bot nunca fica sem dono).
+  - `configuration.js`: `ownerNumber` passou a ser um getter que devolve o dono principal atual; `ownerNumbers` é a lista completa.
+  - Os ~25 comandos restritos ao dono passaram a usar `lib/owners.js` — qualquer dono reconhecido em todos eles.
+  - Suporte a conversas LID (comunidades): `msg.senderPn`/`participantAlt` resolvidos dinamicamente (`owners.noteSender`).
+- **Canais: o bot só lê os canais do dono:**
+  - `lib/channels.js` centraliza o registro (`database/canais.json`).
+  - O gate de mensagens em `index.js` agora ignora qualquer canal não registado (antes respondia em todos onde era admin).
+  - Exceção apenas para o dono usar `!canais`, `!id` e `!ping` dentro de um canal ainda não registado, para o poder registar.
+  - `!canais add aqui` / `!canais del aqui`: registar/remover o canal a partir de dentro dele.
+  - `commands/canais.js` e `commands/postcanal.js` reescritos para usar os novos módulos.
+- **Configurações pelo chat (só donos):**
+  - `lib/runtimeconfig.js` + novo comando `!config` (aliases `configuracao`/`configurar`/`configs`): `!config` lista, `!config get/set/reset <chave>`, `!config tipos`.
+  - Chaves editáveis: API keys (openWeather, news, TMDB, OMDB, speech), senha/URL do painel, prefixo, nome do bot, fuso, atrasos anti-ban, cooldown, modos (simulateTyping, autoSticker, antilink, requireBotAdminInGroups, onlyAdminMode, allowNewsletters) e sites oficiais.
+  - Aplicação imediata (objeto de configuração partilhado) + persistência em `database/config.json`, reaplicada a cada arranque. Segredos mascarados nas listagens.
+- **Painel web:**
+  - Porta: ordem `PORT` → `SERVER_PORT` → `13221` (porta atribuída no painel da Wispbyte); bind sempre em `0.0.0.0` (corrige "Web server isn't running" da plataforma).
+  - Novo endpoint `GET /health` sem autenticação para o health check da plataforma.
+  - `/api/config` passa a mostrar donos (mascarados), total de donos e canais registados.
+
+### Corrigido
+
+- Website do subdomínio não respondia: o painel agora garante escuta em `0.0.0.0:13221` (ou `PORT`/`SERVER_PORT` da plataforma) desde o arranque, antes mesmo da conexão do WhatsApp.
+
+
 ## [0.1.0] - 2026-12-18
 
 ### Adicionado (onda 2 — funcionalidades, comandos e anti-ban)

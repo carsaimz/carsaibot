@@ -8,22 +8,11 @@
  *
  * 🔧 CarsaiDev - CarsaiBot (cbot)
  */
-const fs = require('fs');
-const path = require('path');
 const config = require('../configuration');
 const { broadcastWithDelay } = require('../lib/queue');
 const { footer } = require('../lib/utils');
-
-const CANAIS_PATH = path.join(__dirname, '..', 'database', 'canais.json');
-
-function lerCanais() {
-    try {
-        if (!fs.existsSync(CANAIS_PATH)) return [];
-        return JSON.parse(fs.readFileSync(CANAIS_PATH, 'utf-8')) || [];
-    } catch (_) {
-        return [];
-    }
-}
+const owners = require('../lib/owners');
+const channels = require('../lib/channels');
 
 module.exports = {
     nome: "postcanal",
@@ -34,10 +23,9 @@ module.exports = {
     executar: async (sock, msg, commandArgs) => {
         const from = msg.key.remoteJid;
         const sender = msg.key.participant || from;
-        const senderNumber = sender.split('@')[0];
-        const ownerNumber = String(config.ownerNumber).replace(/[^0-9]/g, '');
+        const altSender = msg.senderPn || '';
 
-        if (senderNumber !== ownerNumber) {
+        if (!owners.isOwner(sender, altSender)) {
             return sock.sendMessage(from, { text: `❌ Comando restrito ao dono do bot.${footer()}` }, { quoted: msg });
         }
 
@@ -47,7 +35,7 @@ module.exports = {
             }, { quoted: msg });
         }
 
-        const canais = lerCanais();
+        const canais = channels.lerCanais();
         if (canais.length === 0) {
             return sock.sendMessage(from, {
                 text: `❌ Nenhum canal registado.\n\nUse *!canais add <JID>* primeiro (veja *!id* para descobrir o JID).${footer()}`
