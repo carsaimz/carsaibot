@@ -1,10 +1,10 @@
 /**
- * commands/menu.js - Menu principal estilizado do CarsaiBot (cbot)
+ * commands/menu.js - Menu principal estilizado do CarsaiBot
  *
  * Suporta sub-menus por categoria: !menu download, !menu adm, etc.
  * Inclui números de apoio (e-Mola, M-Pesa, m-Kesh) e créditos CarsaiDev.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const fs = require('fs');
 const path = require('path');
@@ -33,9 +33,7 @@ try {
                 : require(commandPath);
 
             if (command && command.nome && command.descricao && command.executar) {
-                if (command.nome.toLowerCase() !== 'contarcmd') {
-                    loadedCommands.push(command);
-                }
+                loadedCommands.push(command);
             }
         } catch (error) {
             console.error(`Erro ao carregar comando ${file} no menu:`, error.message);
@@ -159,7 +157,7 @@ module.exports = {
         const sortedCategories = Object.keys(categories).sort();
 
         let menuText = `╔══════════════════════════════════╗
-║  ⚡ *${config.botName.toUpperCase()}* ⚡ (cbot)
+║  ⚡ *${config.botName.toUpperCase()}* ⚡
 ║  🛠️  Bot WhatsApp Multi-Funcional
 ║  🔧 By CarsaiDev • v${config.versao}
 ╚══════════════════════════════════╝
@@ -203,6 +201,7 @@ module.exports = {
 ╰─────────────────────────────╯
 • ${formatCommand('menu download')} → só os downloads
 • ${formatCommand('ajuda <cmd>')} → ajuda detalhada
+• ${formatCommand('projetos')} → conheça os projetos CarsaiMz
 • Envie imagem/vídeo com legenda *s* → figurinha!
 
 `;
@@ -219,8 +218,9 @@ module.exports = {
 
         try {
             if (config.logo) {
-                // Um só envio: imagem + caption + botões (quando suportado)
-                await sendImageButtons(sock, fromJid, { url: config.logo }, menuText, botoesMenu);
+                const logoPath = path.resolve(__dirname, '..', config.logo);
+                const logo = fs.readFileSync(logoPath);
+                await sendImageButtons(sock, fromJid, logo, menuText, botoesMenu);
             } else {
                 const { sendButtons } = require('../lib/buttons');
                 await sendButtons(sock, fromJid, menuText, botoesMenu);
@@ -231,4 +231,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - CarsaiDev */

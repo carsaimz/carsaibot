@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="title">
+  <title id="title">CarsaiDev — desenvolvimento web e programação</title>
+  <rect width="900" height="600" rx="36" fill="#080808"/>
+  <g fill="none" stroke="#f34e70" stroke-linecap="round" stroke-linejoin="round" stroke-width="22">
+    <path d="m335 118-94 72 94 72m230-144 94 72-94 72m-58-168-97 192"/>
+  </g>
+  <text x="450" y="365" fill="#f34e70" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="900" letter-spacing="2" text-anchor="middle">CARSAI</text>
+  <path d="M235 390h430" stroke="#f34e70" stroke-width="8"/>
+  <text x="450" y="462" fill="#f34e70" font-family="Arial, Helvetica, sans-serif" font-size="58" font-weight="800" letter-spacing="12" text-anchor="middle">DEV</text>
+  <text x="450" y="520" fill="#f7a1b0" font-family="Arial, Helvetica, sans-serif" font-size="20" letter-spacing="4" text-anchor="middle">DESENVOLVIMENTO WEB E PROGRAMAÇÃO</text>
+</svg>

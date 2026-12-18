@@ -3,31 +3,36 @@ const QRCode = require('qrcode');
 
 module.exports = {
     nome: "qrcode",
-    descricao: "Gera um QR Code a partir de text/URL",
+    descricao: "Gera um QR Code a partir de texto ou URL",
     categoria: "utilidades",
-    exemplo: "https://exemplo.com",
+    exemplo: `${config.prefix}qrcode https://exemplo.com`,
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         
         if (!commandArgs[0]) {
             return sock.sendMessage(fromJid, { 
-                text: "❌ Digite o text ou URL para o QR Code.\nExemplo: !qrcode https://google.com"
-            });
+                text: `❌ Digite o texto ou URL para o QR Code.\nExemplo: ${config.prefix}qrcode https://google.com`
+            }, { quoted: msg });
         }
         
-        const text = commandArgs.join(' ');
+        const text = commandArgs.join(' ').trim();
         
         try {
-            const qrDataURL = await QRCode.toDataURL(text);
-            const base64Data = qrDataURL.replace(/^data:image\/png;base64,/, '');
-            const buffer = Buffer.fromJid(base64Data, 'base64');
+            const buffer = await QRCode.toBuffer(text, {
+                type: 'png',
+                width: 512,
+                margin: 2,
+            });
             
             await sock.sendMessage(fromJid, { 
                 image: buffer,
                 caption: `📱 *QR Code Gerado*\n\n📝 *Conteúdo:* ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`
             }, { quoted: msg });
         } catch (error) {
-            await sock.sendMessage(fromJid, { text: "❌ Erro ao gerar QR Code." });
+            console.error('[QRCODE] Erro ao gerar:', error.message);
+            await sock.sendMessage(fromJid, {
+                text: `❌ Não foi possível gerar o QR Code: ${error.message}`
+            }, { quoted: msg });
         }
     }
 };

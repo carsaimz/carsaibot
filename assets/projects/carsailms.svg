@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="title">
+  <title id="title">Carsai LMS — cursos online</title>
+  <rect width="900" height="600" rx="36" fill="#080808"/>
+  <path d="m450 96 245 106-245 108-245-108z" fill="#fa1119"/>
+  <path d="M300 264v100c84 75 216 75 300 0V264L450 330z" fill="#fa1119"/>
+  <path d="M694 205v112" stroke="#fa1119" stroke-linecap="round" stroke-width="16"/>
+  <circle cx="694" cy="334" r="22" fill="#fa1119"/>
+  <text x="450" y="455" fill="#fa1119" font-family="Arial, Helvetica, sans-serif" font-size="84" font-weight="900" text-anchor="middle">CARSAI LMS</text>
+  <text x="450" y="510" fill="#ffb5b5" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="3" text-anchor="middle">APRENDIZAGEM ONLINE PARA TODOS</text>
+</svg>

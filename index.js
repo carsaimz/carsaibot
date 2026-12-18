@@ -219,7 +219,7 @@ function onConnectionUpdate(sock, update) {
 
     if (connection === 'open') {
         state.reconnectAttempts = 0;
-        console.log(colors.success('[CONEXAO] Bot conectado com sucesso! - CarsaiBot (cbot)'));
+        console.log(colors.success('[CONEXAO] Bot conectado com sucesso! - CarsaiBot'));
     }
 
     if (connection === 'close') {
@@ -489,7 +489,7 @@ function registerMessageHandlers(sock) {
                         `├ 👤 Ola @${cleanNumber}!\n` +
                         `├ 📍 Grupo: *${metadata.subject}*\n` +
                         `├ 📜 Regras: ${metadata.desc ? metadata.desc.substring(0, 100) + '...' : 'Sem descricao.'}\n│\n` +
-                        `├ 🤖 Eu sou o *${config.botName}* (cbot)\n` +
+                        `├ 🤖 Eu sou o *${config.botName}*\n` +
                         `├ ✍️ Digite *${config.prefix}menu* para ver tudo!\n` +
                         `╰───────────────╯\n` +
                         `Divirta-se e siga as regras!${footer()}`;
@@ -553,7 +553,7 @@ async function startBot() {
     sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
     registerMessageHandlers(sock);
 
-    console.log(colors.success(`\n${config.botName} (cbot) v${config.versao} iniciado!`));
+    console.log(colors.success(`\n${config.botName} v${config.versao} iniciado!`));
     console.log(colors.info(`Prefixo: ${config.prefix}`));
     console.log(colors.info(`Comandos carregados: ${state.commands.size}`));
     console.log(colors.info(`Fuso horario: ${config.timezone}`));

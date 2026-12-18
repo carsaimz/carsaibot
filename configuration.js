@@ -33,15 +33,16 @@ module.exports = {
     // ===================== IDENTIDADE =====================
     botName: env('BOT_NAME', 'CarsaiBot'),
     ownerName: env('OWNER_NAME', 'CarsaiDev'),
-    logo: 'logo.png',
+    logo: 'carsaimz.png',
+    botLogo: 'assets/carsaibot.svg',
     versao: version,
 
     // Créditos de desenvolvimento (aparecem nos menus e respostas)
     creditos: env('CREDITS', 'CarsaiDev'),
 
-    // Links oficiais do ecossistema CarsaiDev
-    siteOficial: 'https://carsaidev.vercel.app',
-    siteSecundario: 'https://carssimz.vercel.app',
+    // Links oficiais do ecossistema CarsaiMz
+    siteOficial: 'https://carsaimz.vercel.app',
+    siteSecundario: 'https://carsaidev.vercel.app',
     repoOficial: 'https://github.com/carsaimz/carsaibot',
 
     // ===================== NÚMEROS =====================

@@ -25,11 +25,11 @@ module.exports = {
 ║ 🤖 *INFORMAÇÕES DO BOT*
 ╚═══════════════════════════════╝
 
-🔧 *Bot:* ${config.botName} (cbot) v${config.versao}
+🔧 *Bot:* ${config.botName} v${config.versao}
 👤 *Desenvolvedor:* CarsaiDev
-🏢 *Organização:* Carsai Mozambique
-🌐 *Site:* ${config.siteOficial}
-🔗 *Hub:* ${config.siteSecundario}
+🌐 *Projeto principal:* CarsaiMz — ${config.siteOficial}
+🧑‍💻 *Desenvolvimento:* ${config.siteSecundario}
+📚 *Projetos:* use ${config.prefix}projetos para conhecer o ecossistema
 📦 *GitHub:* github.com/carsaimz/carsaibot
 🚀 *Painel:* ${config.dashboard.publicUrl}
 

@@ -1,5 +1,7 @@
 # 🚀 CarsaiBot - WhatsApp Bot Profissional & Modular
 
+![Logo do CarsaiBot](assets/carsaibot.svg)
+
 **🔗 Base de Código Original:** Esta implementação é 100% de autoria de CarsaiDev. Ao utilizá-la ou derivá-la, é fundamental manter os créditos ao autor original. O compartilhamento de conhecimento fortalece a comunidade de desenvolvimento.
 
 Um bot para WhatsApp robusto, construído com foco em performance, facilidade de manutenção e escalabilidade. Agora com **100+ comandos** organizados em 8 categorias, sistema de economia, downloads avançados e muito mais. Desenvolvido seguindo as melhores práticas para 2026, é a solução ideal para quem precisa de um sistema automatizado poderoso e estruturado.
@@ -25,7 +27,7 @@ Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 - ✅ **⌨️ "Digitando..." durante os 5–10 segundos de atraso** — todas as respostas aparecem como se o bot estivesse a digitar antes de enviar (anti-ban + naturalidade). Configurável via `MESSAGE_DELAY` (5000) e `MESSAGE_JITTER` (5000)
 - ✅ **🔘 Botões interativos** — o menu e os atalhos são enviados com botões nativos do WhatsApp (quick_reply), com fallback automático para botões clássicos e texto simples. As respostas dos botões são convertidas em comandos (`cmd:ping` → `!ping`)
 - ✅ **📢 Comunidades e Canais** — o bot funciona em grupos ligados a comunidades (onde é admin) e em Canais (newsletter): registe os canais com `!canais add <JID>` e publique com `!postcanal <texto>`. Descubra o JID com `!id` (responda a uma postagem encaminhada do canal)
-- ✅ **🌐 Links oficiais atualizados** — **carsaidev.vercel.app** e **carssimz.vercel.app** em todos os menus, créditos e painel
+- ✅ **🌐 Projetos CarsaiMz** — portal principal em **carsaimz.vercel.app**, com CarsaiDev, Carsai LMS e Carsai IPT nos seus sites da Vercel
 - ✅ **🧠 Novos comandos úteis:** `!ia` (IA real, grátis e sem chave) • `!lembrete <min> <texto>` • `!sorteio` • `!painel` • `!id` • `!canais` / `!postcanal` (dono)
 
 ### 🛠️ CORREÇÃO DO CRASH DE INICIALIZAÇÃO
@@ -359,9 +361,9 @@ Render, Railway etc.):
 | `TMDB_KEY` | Chave TMDB | `abc123` |
 | `OMDB_KEY` | Chave OMDB | `abc123` |
 
-### 👨‍💻 Sobre o Desenvolvedor & a Organização
+### 👨‍💻 Sobre os projetos
 
-O CarsaiBot é um projeto desenvolvido pela CarsaiDev, parte do ecossistema digital CarsaiMz (ou Carsai Mozambique). A organização está sediada em Moçambique e tem como foco fornecer soluções acessíveis em desenvolvimento web, hospedagem e educação digital.
+CarsaiMz é o projeto principal do ecossistema, que reúne iniciativas independentes em tecnologia e educação.
 
 - Dono do Projeto: CarsaiDev
 - Nome do Bot: CarsaiBot
@@ -369,16 +371,18 @@ O CarsaiBot é um projeto desenvolvido pela CarsaiDev, parte do ecossistema digi
 - WhatsApp para Contato: +258 86 241 4345
 - Email: suporte.carsaimz@gmail.com
 
-### 🌐 Portfólio de Plataformas Carsai
+### 🌐 Projetos CarsaiMz
 
-A organização mantém um conjunto de plataformas que complementam sua missão de democratizar o acesso à tecnologia:
+*   **[CarsaiMz](https://carsaimz.vercel.app):** Portal principal do projeto e ponto de entrada para o ecossistema.
+*   **[CarsaiDev](https://carsaidev.vercel.app):** Desenvolvimento web, programação e soluções digitais.
+*   **[Carsai LMS](https://carsailms.vercel.app):** Plataforma de cursos online e aprendizagem digital.
+*   **[Carsai IPT](https://carsaiipt.vercel.app):** Programa de ensino e prática da língua inglesa.
 
-*   **[CarsaiDev](https://carsaidev.vercel.app/):** Hub principal para desenvolvimento web sob encomenda e soluções personalizadas.
-*   **[CarsaiSimz](https://carssimz.vercel.app/):** Plataforma/perfil da organização.
-*   **[CarsaiMZ](https://carsaimz.site):** Site oficial da organização em Moçambique.
-*   **[Carsai LMS](https://carsailms.linkpc.net):** Sistema de Gestão de Aprendizagem (LMS) para oferta de cursos online gratuitos e pagos. Segue a filosofia de sistemas abertos e focados na experiência educacional, similar a projetos de código aberto como o Sakai LMS.
-*   **[Carsai Host](https://carsaihost.linkpc.net):** Serviço de hospedagem web acessível.
-*   **[Carsai BMS](https://carsaibms.linkpc.net):** Sistema de Gestão de Negócios para empreendedores.
+![CarsaiDev](assets/projects/carsaidev.svg)
+![Carsai LMS](assets/projects/carsailms.svg)
+![Carsai IPT](assets/projects/carsaiipt.svg)
+
+No bot, use `!projetos` para ver a apresentação e `!projetos <nome>` para receber o logótipo de um projeto.
 
 ### 🔐 Segurança (importante)
 

@@ -36,7 +36,7 @@ module.exports = {
         // If no arguments, show general help
         if (commandArgs.length === 0) {
             return sock.sendMessage(fromJid, { 
-                text: `🤖 *Sistema de Ajuda Automática (cbot)*\n\n` +
+                text: `🤖 *Sistema de Ajuda Automática*\n\n` +
                       `💡 *Como usar:* Digite sua pergunta após o comando\n` +
                       `📝 *Exemplos:*\n` +
                       `• !ajuda como usar o bot\n` +
