@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
+const { sendList } = require('../lib/buttons');
+const { footer } = require('../lib/utils');
 
 function carregarComandos() {
     let comandosCarregados = [];
@@ -62,9 +64,23 @@ module.exports = {
             
             ajudaTexto += `\n📋 Total: ${comandosCarregados.length} comandos`;
             
-            return sock.sendMessage(fromJid, { 
+            await sock.sendMessage(fromJid, {
                 text: ajudaTexto
             }, { quoted: msg });
+            const rows = Object.entries(categorias).map(([categoria, comandos]) => ({
+                id: `cmd:menu ${categoria}`,
+                title: `${categoria} (${comandos.length})`,
+                description: `Abrir os ${comandos.length} comandos desta categoria`,
+            }));
+            return sendList(
+                sock,
+                fromJid,
+                'Também pode escolher uma categoria para abrir o menu:',
+                rows,
+                'Escolher categoria',
+                footer(),
+                { quoted: msg }
+            );
         }
         
         const commandName = commandArgs[0].toLowerCase();

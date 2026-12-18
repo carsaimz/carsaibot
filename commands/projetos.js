@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
 const { footer } = require('../lib/utils');
+const { sendList } = require('../lib/buttons');
 
 const ROOT = path.join(__dirname, '..');
 const PROJECTS = [
@@ -136,5 +137,25 @@ module.exports = {
                 text: `⚠️ A lista de projetos foi enviada, mas não consegui anexar a galeria: ${error.message}.${footer()}`
             }, { quoted: msg });
         }
+
+        const options = PROJECTS.map(item => ({
+            id: `cmd:projetos ${item.id}`,
+            title: item.name,
+            description: item.description,
+        }));
+        options.push({
+            id: 'cmd:projetos bot',
+            title: 'CarsaiBot',
+            description: 'Assistente WhatsApp do ecossistema CarsaiMz.',
+        });
+        await sendList(
+            sock,
+            from,
+            'Escolha um projeto para receber o respetivo logótipo:',
+            options,
+            'Escolher projeto',
+            footer(),
+            { quoted: msg }
+        );
     }
 };

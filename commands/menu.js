@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
 const { footer, pagamentosText } = require('../lib/utils');
-const { sendImageButtons } = require('../lib/buttons');
+const { sendList, sendImageList } = require('../lib/buttons');
 
 function formatCommand(command) {
     return `\`${config.prefix}${command}\``;
@@ -140,11 +140,65 @@ module.exports = {
         const fromJid = msg.key.remoteJid;
         const userName = msg.pushName || "Usuário";
 
+        if ((commandArgs[0] || '').toLowerCase() === 'categorias') {
+            const categories = groupCommands(loadedCommands);
+            const names = Object.keys(categories).sort();
+            const pageSize = 8;
+            const totalPages = Math.max(1, Math.ceil(names.length / pageSize));
+            const requestedPage = Number.parseInt(commandArgs[1], 10);
+            const page = Number.isFinite(requestedPage)
+                ? Math.min(Math.max(requestedPage, 1), totalPages)
+                : 1;
+            const start = (page - 1) * pageSize;
+            const rows = names.slice(start, start + pageSize).map(category => {
+                const format = formatCategory(category);
+                return {
+                    id: `cmd:menu ${category}`,
+                    title: format.title,
+                    description: `${categories[category].length} comandos`,
+                };
+            });
+            if (page > 1) {
+                rows.unshift({
+                    id: `cmd:menu categorias ${page - 1}`,
+                    title: 'Página anterior',
+                });
+            }
+            if (page < totalPages) {
+                rows.push({
+                    id: `cmd:menu categorias ${page + 1}`,
+                    title: 'Próxima página',
+                });
+            }
+            return sendList(
+                sock,
+                fromJid,
+                `📂 *Categorias de comandos* — página ${page}/${totalPages}\nEscolha uma categoria para abrir o respetivo menu.`,
+                rows,
+                'Ver categorias',
+                footer(),
+                { quoted: msg }
+            );
+        }
+
         // Sub-menu por categoria: !menu download
         if (commandArgs && commandArgs.length > 0) {
             const sub = buildMenuForCategory(userName, commandArgs[0]);
             if (sub) {
-                return sock.sendMessage(fromJid, { text: sub }, { quoted: msg });
+                const commands = groupCommands(loadedCommands)[commandArgs[0].toLowerCase()] || [];
+                return sendList(
+                    sock,
+                    fromJid,
+                    sub,
+                    commands.map(cmd => ({
+                        id: `cmd:${cmd.nome}`,
+                        title: `!${cmd.nome}`,
+                        description: cmd.descricao,
+                    })),
+                    'Abrir comando',
+                    footer(),
+                    { quoted: msg }
+                );
             }
             const categories = groupCommands(loadedCommands);
             const lista = Object.keys(categories).sort().join(', ');
@@ -207,23 +261,22 @@ module.exports = {
 `;
         menuText += pagamentosText();
 
-        // Botões de atalho (nativos -> clássicos -> texto, com fallback automático)
-        const botoesMenu = [
-            { id: 'cmd:ping', label: '⚡ Ping do bot' },
-            { id: 'cmd:menu download', label: '📥 Downloads' },
-            { id: 'cmd:menu utilidades', label: '🛠️ Utilidades' },
-            { id: 'cmd:apoiar', label: '💜 Apoiar o bot' },
-            { id: 'cmd:painel', label: '🚀 Painel web' },
+        // A lista interativa abre ações diretas; se o cliente não a suportar, mostra comandos copiáveis.
+        const atalhosMenu = [
+            { id: 'cmd:menu categorias 1', title: '📂 Ver categorias', description: 'Abrir lista interativa de categorias' },
+            { id: 'cmd:projetos', title: '🌐 Os meus projetos', description: 'CarsaiMz, CarsaiDev, LMS e IPT' },
+            { id: 'cmd:ping', title: '⚡ Ping do bot', description: 'Verificar se o bot está online' },
+            { id: 'cmd:apoiar', title: '💜 Apoiar o bot' },
+            { id: 'cmd:painel', title: '🚀 Painel web' },
         ];
 
         try {
             if (config.logo) {
                 const logoPath = path.resolve(__dirname, '..', config.logo);
                 const logo = fs.readFileSync(logoPath);
-                await sendImageButtons(sock, fromJid, logo, menuText, botoesMenu);
+                await sendImageList(sock, fromJid, logo, menuText, atalhosMenu, 'Atalhos do menu', footer(), { quoted: msg });
             } else {
-                const { sendButtons } = require('../lib/buttons');
-                await sendButtons(sock, fromJid, menuText, botoesMenu);
+                await sendList(sock, fromJid, menuText, atalhosMenu, 'Atalhos do menu', footer(), { quoted: msg });
             }
         } catch (error) {
             console.error('Erro ao enviar menu:', error.message);
