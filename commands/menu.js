@@ -33,7 +33,9 @@ try {
                 : require(commandPath);
 
             if (command && command.nome && command.descricao && command.executar) {
-                loadedCommands.push(command);
+                if (command.nome.toLowerCase() !== 'contarcmd') {
+                    loadedCommands.push(command);
+                }
             }
         } catch (error) {
             console.error(`Erro ao carregar comando ${file} no menu:`, error.message);
@@ -186,6 +188,16 @@ module.exports = {
             menuText += `\n`;
         }
 
+        menuText += `╭─────────────────────────────╮
+│ 📂 *ATALHOS DE CATEGORIA*   │
+╰─────────────────────────────╯
+`;
+        for (const category of sortedCategories) {
+            const format = formatCategory(category);
+            menuText += `• ${formatCommand(`menu ${category}`)} — ${format.title}\n`;
+        }
+
+        menuText += '\n';
         menuText += `╭─────────────────────────────╮
 │ 💡 *DICAS RÁPIDAS*          │
 ╰─────────────────────────────╯

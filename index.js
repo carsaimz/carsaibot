@@ -286,9 +286,7 @@ function registerMessageHandlers(sock) {
 
             const isGroup = from.endsWith('@g.us');
             const isChannel = from.endsWith('@newsletter'); // Canais (newsletter)
-            const sender = msg.key.participant || from;
-            // Em conversas LID (comunidades/canais), o número real pode vir em senderPn
-            const altSender = msg.senderPn || msg.key.participantAlt || '';
+            const { sender, altSender } = owners.getSenderIdentifiers(msg);
             const userName = msg.pushName || 'Usuario';
             const botNumber = sock.user?.id ? `${sock.user.id.split(':')[0]}@s.whatsapp.net` : '';
 

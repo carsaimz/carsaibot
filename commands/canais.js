@@ -27,8 +27,7 @@ module.exports = {
     exemplo: "!canais add aqui",
     executar: async (sock, msg, commandArgs) => {
         const from = msg.key.remoteJid;
-        const sender = msg.key.participant || from;
-        const altSender = msg.senderPn || '';
+        const { sender, altSender } = owners.getSenderIdentifiers(msg);
 
         if (!owners.isOwner(sender, altSender)) {
             return sock.sendMessage(from, { text: `❌ Comando restrito ao dono do bot.${footer()}` }, { quoted: msg });
