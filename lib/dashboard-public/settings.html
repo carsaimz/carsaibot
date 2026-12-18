@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Configurações · CarsaiBot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="settings">
+  <div id="loginOverlay" class="overlay">
+    <form class="login-card" id="loginForm">
+      <img class="login-mark" src="/assets/carsaibot.svg" alt="">
+      <div class="login-logo">CarsaiBot</div><div class="login-sub">Acesso reservado ao administrador</div>
+      <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required>
+      <button id="btnLogin" type="submit">Entrar no painel</button><div id="loginErro" class="erro" role="alert"></div>
+    </form>
+  </div>
+  <header>
+    <a class="brand" href="/"><img src="/assets/carsaibot.svg" alt=""><span><b>CarsaiBot</b><small>Painel de gestão</small></span></a>
+    <div class="right"><span id="connectionBadge" class="badge idle">Painel seguro</span><button id="btnSair" class="ghost">Terminar sessão</button></div>
+  </header>
+  <nav class="site-nav" aria-label="Navegação principal">
+    <a href="/">Visão geral</a><a href="/commands.html">Comandos</a><a href="/channels.html">Canais</a><a href="/owners.html">Donos</a><a class="active" href="/settings.html">Configurações</a>
+  </nav>
+  <main class="page-shell">
+    <section class="page-heading"><div><p class="eyebrow">PERSONALIZAÇÃO</p><h1>Configurações</h1><p>Edite as opções do bot. As alterações são guardadas e aplicadas sem editar ficheiros.</p></div><input id="settingsFilter" class="search-input" type="search" placeholder="Pesquisar configuração"></section>
+    <section class="notice">Chaves secretas são sempre mascaradas. Para atualizar uma chave, introduza o novo valor; o valor anterior nunca é exibido.</section>
+    <section id="settingsList" class="settings-list"><p class="empty-state">A carregar configurações…</p></section>
+    <p id="pageMessage" class="notice" role="status"></p>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
