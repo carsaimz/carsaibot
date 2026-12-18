@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "toimg",
+    aliases: ["toimage", "paraimg"],
     descricao: "Converte figurinha em imagem",
     categoria: "midia",
     executar: async (sock, msg, commandArgs) => {

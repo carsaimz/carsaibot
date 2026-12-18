@@ -3,6 +3,7 @@ const ytdl = require('ytdl-core');
 
 module.exports = {
     nome: "musica",
+    aliases: ["music", "song"],
     descricao: "Baixa áudio do YouTube",
     categoria: "diversao",
     exemplo: "https://youtube.com/watch?v=...",

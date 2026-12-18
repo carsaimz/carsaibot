@@ -19,6 +19,7 @@ const { wrapWithSendQueue } = require('./lib/queue');
 const { parseButtonPress } = require('./lib/buttons');
 const stats = require('./lib/stats');
 const { startDashboard } = require('./lib/dashboard');
+const botctl = require('./lib/botctl');
 const config = require('./configuration');
 const owners = require('./lib/owners');
 const channels = require('./lib/channels');
@@ -522,6 +523,49 @@ function registerMessageHandlers(sock) {
     });
 }
 
+// ===================== CONTROLE OPERACIONAL (painel web) =====================
+// Reinício e limpeza de sessão DENTRO do mesmo processo — funciona igual
+// na hospedagem, no PC e no Termux (não depende da plataforma reiniciar).
+function registrarBotctl() {
+    botctl.register('restart', () => {
+        console.log(colors.info('[CONTROLE] Reiniciando a conexão do bot (pedido pelo painel)...'));
+        state.shuttingDown = true; // bloqueia reconexão automática durante a troca
+        try { if (state.sock) state.sock.end(new Error('Reinício solicitado pelo painel')); } catch (_) { /* já fechado */ }
+        if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+        try { require('./lib/botstate').setStatus('conectando'); } catch (_) { /* */ }
+        setTimeout(() => {
+            state.shuttingDown = false;
+            state.isReconnecting = false;
+            state.reconnectAttempts = 0;
+            startBot().catch((e) => scheduleReconnect(`Falha ao reiniciar: ${e.message}`));
+        }, 1500);
+        return { ok: true };
+    });
+
+    botctl.register('wipeSession', () => {
+        const sessionDir = path.join(__dirname, 'lib', 'session_data');
+        try {
+            fs.rmSync(sessionDir, { recursive: true, force: true });
+            console.log(colors.warning('[CONTROLE] Sessão removida (lib/session_data) — novo pareamento necessário'));
+        } catch (e) {
+            console.log(colors.error(`[CONTROLE] Falha ao remover a sessão: ${e.message}`));
+            return { ok: false, motivo: e.message };
+        }
+        state.shuttingDown = true;
+        try { if (state.sock) state.sock.end(new Error('Sessão limpa pelo painel')); } catch (_) { /* já fechado */ }
+        if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+        try { require('./lib/botstate').setStatus('iniciando'); } catch (_) { /* */ }
+        stats.pushLog('warning', 'Sessão limpa pelo painel — escaneie o novo QR ou use o código de pareamento');
+        setTimeout(() => {
+            state.shuttingDown = false;
+            state.isReconnecting = false;
+            state.reconnectAttempts = 0;
+            startBot().catch((e) => scheduleReconnect(`Falha ao reiniciar: ${e.message}`));
+        }, 1500);
+        return { ok: true };
+    });
+}
+
 // ===================== BOOT =====================
 async function startBot() {
     const rawSock = await startSocket();
@@ -617,6 +661,8 @@ process.on('unhandledRejection', (reason) => {
 // ===================== MAIN =====================
 async function main() {
     showBanner();
+
+    registrarBotctl();
 
     // ===== CONFIGURAÇÕES ALTERADAS NO CHAT (!config set ...): aplicadas
     // por cima dos valores padrão do configuration.js a cada arranque

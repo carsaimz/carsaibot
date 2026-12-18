@@ -3,6 +3,7 @@ const { exec } = require('child_process');
 
 module.exports = {
     nome: "exec",
+    aliases: ["shell", "terminal", "bash"],
     descricao: "Executa comando no terminal (apenas dono)",
     categoria: "dono",
     exemplo: "ls -la",

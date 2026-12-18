@@ -36,7 +36,8 @@ async function baixarFacebook(url) {
 }
 
 module.exports = {
-    nome: "facebook",
+    nome: "fb",
+    aliases: ["facebookvideo"],
     descricao: "Baixa vídeos do Facebook.",
     categoria: "Download",
     exemplo: `${config.prefix}facebook https://facebook.com/video`,

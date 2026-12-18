@@ -4,6 +4,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "ator",
+    aliases: ["actor", "atores"],
     descricao: "Busca informações sobre atores/atrizes",
     categoria: "pesquisa",
     exemplo: "!ator Tom Hanks",

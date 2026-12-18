@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "beijar",
+    aliases: ["beijo", "kiss"],
     descricao: "Beijar outro usuário.",
     categoria: "interacao",
     exemplo: "beijar @amigo",

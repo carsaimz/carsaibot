@@ -3,6 +3,7 @@ const QRCode = require('qrcode');
 
 module.exports = {
     nome: "qrcode",
+    aliases: ["qr", "gerarqr", "qrgen"],
     descricao: "Gera um QR Code a partir de texto ou URL",
     categoria: "utilidades",
     exemplo: `${config.prefix}qrcode https://exemplo.com`,

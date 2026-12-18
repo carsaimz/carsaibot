@@ -4,7 +4,7 @@ module.exports = {
     nome: "caraoucoroa",
     descricao: "Joga cara ou coroa",
     categoria: "diversao",
-    aliases: ["coinflip", "moeda"],
+    aliases: ["coinflip", "flipcoin", "caraocoroa"],
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         

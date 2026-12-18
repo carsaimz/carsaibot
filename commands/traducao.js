@@ -4,6 +4,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "traducao",
+    aliases: ["translation", "traduzirtexto"],
     descricao: "Traduz texto entre idiomas",
     categoria: "utilidades",
     exemplo: "!traducao pt en Olá mundo",

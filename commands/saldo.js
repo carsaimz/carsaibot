@@ -4,6 +4,7 @@ const path = require('path');
 
 module.exports = {
     nome: "saldo",
+    aliases: ["bank", "banco", "dinheiro", "money"],
     descricao: "Verificar seu saldo no banco virtual.",
     categoria: "jogos",
     exemplo: "saldo",

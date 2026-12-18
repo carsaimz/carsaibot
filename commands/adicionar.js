@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "adicionar",
+    aliases: ["add", "addmembro", "addparticipante"],
     descricao: "Adiciona um número ao grupo",
     categoria: "admin",
     exemplo: "258862414345",

@@ -5,6 +5,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "contarcmd",
+    aliases: ["contarcomandos", "cmdcount", "totalcmds"],
     descricao: "Conta quantos comandos estão disponíveis",
     categoria: "informacao",
     executar: async (sock, msg, commandArgs) => {

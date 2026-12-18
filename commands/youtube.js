@@ -6,6 +6,7 @@ const yts = require('yt-search');
 
 module.exports = {
     nome: "yt",
+    aliases: ["yt", "youtubedl", "ytdownload"],
     descricao: "Baixa vídeos ou músicas do YouTube",
     categoria: "download",
     exemplo: "!youtube <link ou nome> [áudio]",

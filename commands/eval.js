@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "eval",
+    aliases: ["js", "avaliar"],
     descricao: "Executa código JavaScript (apenas dono)",
     categoria: "dono",
     executar: async (sock, msg, commandArgs) => {

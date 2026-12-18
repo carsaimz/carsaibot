@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "dado",
+    aliases: ["dado6", "rolardado", "dice"],
     descricao: "Rola um dado",
     categoria: "diversao",
     exemplo: "6",

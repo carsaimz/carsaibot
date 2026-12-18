@@ -4,6 +4,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "tiktok",
+    aliases: ["tt", "tiktokdl", "toktik"],
     descricao: "Baixa vídeos do TikTok",
     categoria: "download",
     exemplo: "!tiktok <link>",

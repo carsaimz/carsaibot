@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "bloquear",
+    aliases: ["block", "bloquearuser"],
     descricao: "Bloqueia um usuário (apenas dono)",
     categoria: "dono",
     exemplo: "258842846463",

@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "antilink",
+    aliases: ["nolink", "antilinks", "protegerlinks"],
     descricao: "Ativa ou desativa o sistema de antilink no grupo - CarsaiBot",
     categoria: "grupos",
     executar: async (sock, msg, commandArgs, { readDB, saveDB }) => {

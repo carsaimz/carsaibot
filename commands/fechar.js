@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
 nome: "fechar",
+aliases: ["fechargrupo", "close", "closegroup"],
 descricao: "Fecha o grupo apenas para administradores",
 categoria: "grupos",
 executar: async (sock, msg, commandArgs) => {

@@ -5,6 +5,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "novocmd",
+    aliases: ["newcmd", "criarcmd", "addcmd"],
     descricao: "Cria um novo comando dinamicamente (apenas dono)",
     categoria: "dono",
     exemplo: "commandName códigoJS",

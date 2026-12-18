@@ -37,6 +37,7 @@ async function scrapeDrive(url) {
 
 module.exports = {
     nome: "gdrive",
+    aliases: ["drive", "googledrive", "gdrivedl"],
     descricao: "Obtém links de download direto do Google Drive.",
     categoria: "Download",
     exemplo: `${config.prefix}gdrive https://drive.google.com/file/d/ID_DO_ARQUIVO`,

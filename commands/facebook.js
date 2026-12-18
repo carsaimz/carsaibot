@@ -8,6 +8,7 @@ function formatCommand(command) {
 
 module.exports = {
     nome: "facebook",
+    aliases: ["face", "facebookdl"],
     descricao: "Baixa vídeos do Facebook",
     categoria: "download",
     exemplo: `${config.prefix}facebook <link>`,

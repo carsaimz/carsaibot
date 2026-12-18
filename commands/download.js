@@ -6,6 +6,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "download",
+    aliases: ["dl", "baixar", "descargar"],
     descricao: "Tenta baixar de qualquer link automaticamente",
     categoria: "download",
     exemplo: "!download <qualquer link>",

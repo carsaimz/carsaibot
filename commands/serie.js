@@ -4,6 +4,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "serie",
+    aliases: ["series", "tv", "tvshow"],
     descricao: "Busca informações sobre séries de TV",
     categoria: "pesquisa",
     exemplo: "!serie Breaking Bad",

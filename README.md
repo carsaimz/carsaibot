@@ -16,7 +16,15 @@ Um bot para WhatsApp robusto, construído com foco em performance, facilidade de
 
 Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
-### 🆕 ATUALIZAÇÃO MAIS RECENTE (IA multi-provedor, canais corrigidos, painel Bootstrap, !dashboard e !logs)
+### 🆕 ATUALIZAÇÃO MAIS RECENTE (site cirúrgico, logo nova, conectar número pelo site, aliases e portabilidade)
+- ✅ **🩹 Correção do painel: nada duplicado + tudo com dados** — o conteúdo das páginas aparecia **duas vezes** (bug do layout) e já não aparece; gráficos e tabelas ganharam **estados vazios** ("Sem dados por agora" em vez de canvas branco); a home agora separa corretamente **Grupos com o bot** e **Canais registados**; a página de comandos funciona **antes mesmo de o bot conectar** (lê `commands/` do disco como fallback)
+- ✅ **🎨 Logo nova (`assets/carsaibot.svg`)** — ícone redesenhado (balão de conversa + robozinho, gradiente azul→verde da marca) e usado no **menu lateral, offcanvas, login, favicon e rodapé** do painel
+- ✅ **📱 Melhoria cirúrgica do site (design + funcionalidades)** — fonte **Inter** carregada, topbar/mobile mais responsivos, badges de estado duplicados (desktop + mobile), cartão "Conectar" rápido quando o bot está sem sessão, zona de perigo destacada
+- ✅ **🔗 Conectar novo número pelo site (página "Conectar número")** — mostra o **QR em tempo real**, pede **código de pareamento de 8 dígitos** para qualquer número (`POST /api/connect/pairing`), permite **"Desconectar e limpar sessão"** (apaga `lib/session_data` e reinicia dentro do próprio processo — funciona no Termux, sem depender da plataforma) e **Reiniciar bot**. Tudo em `POST /api/connect/*`, protegido pela senha do painel
+- ✅ **🏷️ Aliases em TODOS os comandos** — 108 comandos com **275 apelidos únicos** (ex.: `!latencia`, `!dl`, `!tagall`, `!s`, `!qr`, `!yt`...). Corrigidos conflitos antigos (`!dashboard` executava o comando errado, `!moeda`/`!tempo`/`!teste` sobrescritos). O `!menu` agora lista os apelidos de cada comando e o painel mostra a coluna "Aliases"
+- ✅ **📲 Portabilidade total (Termux, PC, hospedagem)** — o site e o bot **não dependem de um servidor específico**: porta configurável `PORT` → `SERVER_PORT` → `DASH_PORT` → **8080** (Termux: `npm start` e abrir `http://localhost:8080`; para 8030/3380 use `PORT=8030 npm start`). Caminho da sessão agora é **absoluto** (funciona a partir de qualquer diretório) e o bind continua em `0.0.0.0`. Novas chaves no `!config`/painel: `botNumber`, `dashboard.port`, `dashboard.enabled`
+
+### 🆕 ATUALIZAÇÃO ANTERIOR (IA multi-provedor, canais corrigidos, painel Bootstrap, !dashboard e !logs)
 - ✅ **🧠 IA multi-provedor (fim do erro 400)** — `!ia` agora funciona com **provedor gratuito built-in** (Pollinations, sem chave) e aceita **APIs próprias: Gemini, GPT/OpenAI, OpenRouter (modelos :free), FreeLLMAPI, Z.ai/GLM** e qualquer endpoint OpenAI-compatível. Fallback automático para o grátis quando a API falha. Configurável no chat (só donos): `!config ia` → `!config ia provedor gemini` • `!config ia chave SUA_CHAVE` • `!config ia modelo ...` • `!config ia testar`. As chaves ficam em `database/ai.json` **no servidor (nunca no repositório)** ou em variáveis de ambiente (`AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`)
 - ✅ **📢 Canais funcionando de verdade** — o bot agora processa as mensagens de canais (`m.type === 'newsletter'`, antes eram descartadas). Novas formas de registar: **`!canais add <link>`** (resolve o convite para o JID!), **responder a uma postagem encaminhada com `!canais add`** (extrai o JID do contexto) e o clássico **`!canais add aqui`** dentro do canal. `!canalid <link>` converte link → JID com `newsletterMetadata('invite')` do Baileys. Continua a ler APENAS os canais registados pelo dono
 - ✅ **📊 `!dashboard` (dono)** — analíticas completas no chat: uptime, conexão, mensagens por tipo, últimas 12h, top comandos, erros, memória, donos e canais
@@ -193,6 +201,31 @@ ou
     ```
 
 6.  **Realize o Pareamento:** No primeiro acesso, o bot solicitará o número do WhatsApp. Um código de pareamento será exibido no terminal. Basta inseri-lo no seu aplicativo WhatsApp em **Aparelhos Conectados > Conectar com número**.
+
+### 📱 Termux (Android) — o bot e o site funcionam em qualquer máquina
+
+O bot **não depende de um servidor específico**: roda na hospedagem, no PC e
+no Termux com os mesmos comandos. No Termux:
+
+```bash
+pkg update && pkg install nodejs-lts git -y
+git clone https://github.com/carsaimz/carsaibot.git
+cd carsaibot
+npm install
+npm start
+```
+
+- O painel web abre em **http://localhost:8080** (porta padrão agora é 8080).
+- Outras portas (`8030`, `3380`, etc.): `PORT=8030 npm start` ou defina
+  `dashboard.port` no `!config`/painel (aplica-se após reinício).
+- O pareamento também pode ser feito **pelo navegador**: abra o painel →
+  **Conectar número** → escaneie o QR **ou** peça um **código de 8 dígitos**
+  para o número do bot.
+- A sessão fica em `lib/session_data` (caminho absoluto — pode iniciar o bot
+  de qualquer diretório) e o servidor escuta em `0.0.0.0` (acesso pela rede
+  local via `http://IP-DO-TELEFONE:8080` também funciona).
+- Na hospedagem (Wispbyte/freesrv), a plataforma injeta `SERVER_PORT`
+  (ex.: 13221) e o subdomínio continua a apontar para o painel sem mudanças.
 
 ## 🏗️ Arquitetura do Projeto
 

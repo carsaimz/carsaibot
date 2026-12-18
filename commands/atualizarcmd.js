@@ -4,6 +4,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "atualizarcmd",
+    aliases: ["updatecmd", "editarcmd", "atualizarcomando"],
     descricao: "Atualiza um comando existente (apenas dono)",
     categoria: "dono",
     exemplo: "commandName novoCódigo",

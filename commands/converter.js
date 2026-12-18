@@ -3,6 +3,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "converter",
+    aliases: ["convertermidia", "convertmedia"],
     descricao: "Conversor de mídia simples",
     categoria: "multimidia",
     exemplo: "!converter <opção>",

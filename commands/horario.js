@@ -4,7 +4,7 @@ module.exports = {
     nome: "horario",
     descricao: "Mostra a data e hora atual",
     categoria: "utilidades",
-    aliases: ["hora", "data", "tempo"],
+    aliases: ["hora", "data", "horadeagora"],
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         const agora = new Date();

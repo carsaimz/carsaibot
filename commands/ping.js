@@ -4,7 +4,7 @@ module.exports = {
     nome: "ping",
     descricao: "Mostra a latência do bot",
     categoria: "utilidades",
-    aliases: ["latencia", "teste"],
+    aliases: ["latencia", "latency", "pong"],
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         const inicio = Date.now();

@@ -3,6 +3,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "traduzir",
+    aliases: ["tr", "tl", "traduziragora"],
     descricao: "Traduz texto automaticamente",
     categoria: "utilidades",
     exemplo: "!tradutor en pt Hello world",

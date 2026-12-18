@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "promover",
+    aliases: ["promote", "adm", "promoveradmin"],
     descricao: "Promove um membro a administrador",
     categoria: "admin",
     exemplo: "@membro",

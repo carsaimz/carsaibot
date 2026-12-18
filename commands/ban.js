@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
 nome: "ban",
+aliases: ["banir", "expulsar", "kick"],
 descricao: "Remove um membro do grupo",
 categoria: "grupos",
 executar: async (sock, msg, commandArgs) => {

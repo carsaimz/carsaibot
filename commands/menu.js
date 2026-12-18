@@ -125,6 +125,11 @@ function buildMenuForCategory(userName, categoryKey) {
 `;
     for (const cmd of cmds) {
         text += `├ ${formatCommand(cmd.nome)} — ${cmd.descricao}\n`;
+        // Mostra os apelidos/aliases do comando (máx. 4) — aceitam-se os dois
+        if (Array.isArray(cmd.aliases) && cmd.aliases.length > 0) {
+            const apelidos = cmd.aliases.slice(0, 4).map(a => formatCommand(a)).join(', ');
+            text += `│   ↳ também: ${apelidos}\n`;
+        }
     }
     text += `╰─────────────────╯\n\n`;
     text += `🔙 Menu completo: ${formatCommand('menu')}${footer()}`;

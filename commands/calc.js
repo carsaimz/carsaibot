@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "calc",
+    aliases: ["calculadora", "calcular"],
     descricao: "Calculadora simples",
     categoria: "utilidades",
     exemplo: "2 + 2",

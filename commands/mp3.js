@@ -4,6 +4,7 @@ const ytdl = require('ytdl-core');
 
 module.exports = {
     nome: "mp3",
+    aliases: ["ytmp3", "ytaudio"],
     descricao: "Converte YouTube para MP3 via API",
     categoria: "multimidia",
     exemplo: "!mp3 <link YouTube>",

@@ -37,6 +37,7 @@ async function getDownloadLink(url, quality) {
 
 module.exports = {
     nome: "ytmp4",
+    aliases: ["mp4", "videoyt4"],
     descricao: "Baixa vídeos do YouTube em formato MP4.",
     categoria: "Download",
     exemplo: `${config.prefix}ytmp4 https://youtube.com/watch?v=VIDEO_ID 360p`,

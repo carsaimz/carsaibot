@@ -4,6 +4,29 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-18 (onda 5 — site cirúrgico, logo nova, conectar pelo site, aliases, portabilidade)
+
+### Corrigido
+
+- **Conteúdo do painel duplicado:** o `layout.js` injetava o HTML de `#conteudo` na template **e** movia os nós originais para `#cbConteudo` — cada página renderizava duas vezes. Agora o conteúdo é apenas movido (uma única vez).
+- **Dados que não apareciam no painel:**
+  - A home misturava "Canais registados" com a contagem de grupos do cache de admin — agora mostra **Grupos com o bot** e **Canais registados** separados (via `/api/config`).
+  - Gráficos sem dados ficavam com canvas em branco — agora há **estado vazio** com ícone e texto.
+  - A página "Comandos" ficava vazia antes de o bot conectar — agora o `/api/commands` tem **fallback que lê `commands/` do disco**.
+- **Conflitos de aliases no motor de comandos** (o último carregado sobrescrevia o anterior):
+  - `!dashboard` executava o comando `painel` (alias duplicado); `!moeda` executava `cripto`; `!tempo` executava `horario`; `!teste` executava `ping`; `fb.js` e `facebook.js` tinham o **mesmo `nome`**.
+- **`connection.js` usava caminho de sessão relativo** (`./lib/session_data`) — o bot quebrava se iniciado de outro diretório; agora é absoluto via `path.join(__dirname, ...)`.
+
+### Adicionado
+
+- **Logo nova `assets/carsaibot.svg`** (balão + robozinho, gradiente da marca) usada no menu lateral, offcanvas, login, favicon de todas as páginas e rodapé do painel.
+- **Página "Conectar número" no painel** (`conectar.html`) + endpoints `POST /api/connect/pairing` (código de 8 dígitos para qualquer número) e `POST /api/connect/logout` (desconecta, apaga `lib/session_data` e reinicia). Estado do QR/código/sessão visível ao vivo; auto-refresh a cada 5s.
+- **`lib/botctl.js`**: controle operacional registado pelo `index.js` — **reinício dentro do próprio processo** (funciona no Termux, não depende da plataforma reiniciar) e limpeza de sessão.
+- **Aliases em todos os 108 comandos** (275 apelidos únicos, verificados por `scripts/adicionar-aliases.js`, que também corrige os conflitos). O `!menu` lista os apelidos de cada comando.
+- **Portabilidade (Termux/PC/hospedagem):** porta `PORT` → `SERVER_PORT` → `DASH_PORT` → **8080**; `DASH_HOST` configurável (padrão `0.0.0.0`); `DASHBOARD_URL` opcional (sem env, mostra `http://localhost:<porta>`); `start.sh` atualizado; seção Termux no README.
+- **Novas chaves no `!config`/painel:** `botNumber`, `dashboard.port`, `dashboard.enabled`.
+- Fonte **Inter** no painel (os gráficos Chart.js já a referenciavam sem ela estar carregada), responsividade mobile melhorada (topbar, paddings, alturas de gráfico, badges compactos) e zona de perigo destacada na página Conectar.
+
 ## [0.1.0] - 2026-12-18 (onda 4 — IA multi-provedor, canais corrigidos, painel Bootstrap, !dashboard e !logs)
 
 ### Corrigido

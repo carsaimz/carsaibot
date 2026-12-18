@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "foto",
+    aliases: ["fotogrupo", "setfoto", "groupphoto"],
     descricao: "Altera a foto do grupo",
     categoria: "admin",
     executar: async (sock, msg, commandArgs) => {

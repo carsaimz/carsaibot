@@ -3,6 +3,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "piada",
+    aliases: ["joke", "piadas", "humor"],
     descricao: "Conta uma piada aleatória",
     categoria: "diversao",
     executar: async (sock, msg, commandArgs) => {

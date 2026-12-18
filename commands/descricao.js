@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "descricao",
+    aliases: ["descgrupo", "setdesc", "alterardescricao"],
     descricao: "Altera a descrição do grupo",
     categoria: "admin",
     exemplo: "Nova descrição",

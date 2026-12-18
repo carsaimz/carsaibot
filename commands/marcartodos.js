@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "marcartodos",
+    aliases: ["todos", "tagall", "mentionall"],
     descricao: "Menciona todos os membros do grupo",
     categoria: "admin",
     exemplo: "Mensagem opcional",

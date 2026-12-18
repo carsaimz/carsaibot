@@ -4,6 +4,7 @@ const path = require('path');
 
 module.exports = {
     nome: "minerar",
+    aliases: ["minar", "mining", "mineracao"],
     descricao: "Minerar criptomoedas para ganhar dinheiro.",
     categoria: "jogos",
     exemplo: "minerar",

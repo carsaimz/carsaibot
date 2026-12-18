@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "rebaixar",
+    aliases: ["demote", "rebaixaradmin"],
     descricao: "Rebaixa um administrador a membro comum",
     categoria: "admin",
     exemplo: "@admin",

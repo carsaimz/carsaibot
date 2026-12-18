@@ -5,6 +5,7 @@ const cheerio = require('cheerio');
 
 module.exports = {
     nome: "mediafire",
+    aliases: ["mf", "mfdl", "dlmediafire"],
     descricao: "Baixa arquivos do MediaFire",
     categoria: "download",
     exemplo: "!mediafire <link>",

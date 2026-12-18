@@ -1,6 +1,7 @@
 // commands/toimg2.js
 module.exports = {
     nome: "toimg2",
+    aliases: ["toimage2", "paraimg2"],
     descricao: "Converte figurinha em imagem normal",
     categoria: "multimidia",
     exemplo: "!toimg2",

@@ -28,6 +28,7 @@ function normalizeText(text) {
 
 module.exports = {
     nome: "ajuda",
+    aliases: ["suporte", "docs", "faqmenu"],
     descricao: "Sistema automático de ajuda usando FAQ - CarsaiBot",
     categoria: "informacao",
     executar: async (sock, msg, commandArgs) => {

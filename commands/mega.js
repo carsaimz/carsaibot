@@ -4,6 +4,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "mega",
+    aliases: ["megadl", "meganz"],
     descricao: "Baixa arquivos do MEGA.nz",
     categoria: "download",
     exemplo: "!mega <link>",

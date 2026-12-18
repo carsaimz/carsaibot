@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
 nome: "abrir",
+aliases: ["abrirgrupo", "open", "unlock"],
 descricao: "Abre o grupo para todos os membros enviarem mensagens",
 categoria: "grupos",
 executar: async (sock, msg, commandArgs) => {

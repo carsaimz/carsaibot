@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "sairgrupo",
+    aliases: ["sair", "leave", "sairdogrupo"],
     descricao: "Faz o bot sair do grupo (apenas dono)",
     categoria: "dono",
     executar: async (sock, msg, commandArgs) => {

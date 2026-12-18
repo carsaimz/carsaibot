@@ -3,6 +3,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "teste",
+    aliases: ["test", "testcmd"],
     descricao: "Comando de teste para verificar funcionamento",
     categoria: "utilidades",
     executar: async (sock, msg, commandArgs, { readDB, saveDB }) => {

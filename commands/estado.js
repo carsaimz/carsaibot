@@ -4,6 +4,7 @@ const path = require('path');
 
 module.exports = {
     nome: "estado",
+    aliases: ["relacionamento", "meuestado"],
     descricao: "Ver ou alterar seu status de relacionamento.",
     categoria: "geral",
     exemplo: "estado solteiro\nstatus namorando @amigo",

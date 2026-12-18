@@ -3,6 +3,7 @@ const ytdl = require('ytdl-core');
 
 module.exports = {
     nome: "video",
+    aliases: ["ytvideo", "baixarvideo", "videoyt"],
     descricao: "Baixa vídeo do YouTube",
     categoria: "diversao",
     exemplo: "https://youtube.com/watch?v=...",

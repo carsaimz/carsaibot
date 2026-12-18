@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "desbloquear",
+    aliases: ["unblock", "desbloquearuser"],
     descricao: "Desbloqueia um usuário (apenas dono)",
     categoria: "dono",
     exemplo: "258861424345",

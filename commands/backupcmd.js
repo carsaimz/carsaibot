@@ -5,6 +5,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "backupcmd",
+    aliases: ["backup", "backups", "salvarcmds"],
     descricao: "Cria backup de todos os comandos (apenas dono)",
     categoria: "dono",
     executar: async (sock, msg, commandArgs) => {

@@ -36,6 +36,7 @@ function normalizarTexto(text) {
 
 module.exports = {
     nome: "faq",
+    aliases: ["perguntasfrequentes", "faqadd"],
     descricao: "Gerencia o sistema de FAQ (adicionar/editar/remover/listar)",
     categoria: "admin",
     exemplo: "adicionar pergunta response",

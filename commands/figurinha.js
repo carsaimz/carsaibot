@@ -6,6 +6,7 @@ const path = require('path');
 
 module.exports = {
     nome: "figurinha",
+    aliases: ["fig", "figurinhas"],
     descricao: "Cria figurinha de imagem/vídeo (método simples)",
     categoria: "multimidia",
     exemplo: "!figurinha",

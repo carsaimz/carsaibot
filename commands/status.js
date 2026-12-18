@@ -3,6 +3,7 @@ const os = require('os');
 
 module.exports = {
     nome: "status",
+    aliases: ["statusbot", "botstatus", "infobot"],
     descricao: "Mostra o status completo do bot",
     categoria: "informacao",
     executar: async (sock, msg, commandArgs) => {

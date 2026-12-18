@@ -3,6 +3,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "filme",
+    aliases: ["movie", "filmes", "cinema"],
     descricao: "Busca informações sobre filmes",
     categoria: "pesquisa",
     exemplo: "!filme Titanic",

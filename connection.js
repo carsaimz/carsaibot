@@ -14,12 +14,15 @@ const {
 } = require('@whiskeysockets/baileys');
 const pino = require('pino');
 const readline = require('readline');
+const path = require('path');
 const { verticalLog } = require('./lib/utils');
 const botstate = require('./lib/botstate');
 const stats = require('./lib/stats');
 const config = require('./configuration');
 
-const SESSION_PATH = './lib/session_data';
+// Caminho ABSOLUTO da sessão: funciona em qualquer ambiente e a partir de
+// qualquer diretório atual (Termux, Pterodactyl, Windows, npm start, etc.)
+const SESSION_PATH = path.join(__dirname, 'lib', 'session_data');
 const silentLogger = pino({ level: 'silent' });
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -43,6 +46,7 @@ async function requestPairing(sock, phoneNumber, attempt = 1) {
     try {
         const code = await sock.requestPairingCode(cleanNum);
         const formatted = code && code.length >= 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
+        botstate.setPairingCode(formatted || '');
         verticalLog({ event: 'PAREAMENTO', text: `Código de pareamento: ${formatted}` });
         console.log('\n>>> Abra o WhatsApp no celular: Ajustes > Dispositivos conectados > Conectar um dispositivo > "Conectar com número de telefone" e informe o codigo acima.\n');
     } catch (error) {
@@ -50,6 +54,7 @@ async function requestPairing(sock, phoneNumber, attempt = 1) {
             verticalLog({ event: 'PAREAMENTO', text: `Falha ao solicitar codigo (tentativa ${attempt}). Tentando novamente em 5s...` });
             setTimeout(() => requestPairing(sock, cleanNum, attempt + 1), 5000);
         } else {
+            botstate.setPairingCode(null, error.message);
             verticalLog({ event: 'ERRO', text: `Nao foi possivel solicitar o codigo de pareamento apos 3 tentativas: ${error.message}` });
         }
     }
@@ -73,6 +78,9 @@ async function startSocket() {
 
     sock.ev.on('creds.update', saveCreds);
 
+    // Registra o socket cru para o painel web (pareamento por número via site)
+    botstate.setSocket(sock);
+
     // Estado partilhado para o painel web: QR + status da conexão
     sock.ev.on('connection.update', (update) => {
         const { connection, qr } = update;
@@ -85,6 +93,7 @@ async function startSocket() {
         if (connection === 'open') {
             const user = sock.user ? { id: sock.user.id, name: sock.user.name || '' } : null;
             botstate.setStatus('conectado', { user });
+            botstate.setPairingCode(null);
             stats.pushLog('success', `WhatsApp conectado: ${user ? user.id.split(':')[0] : '?'}`);
         }
         if (connection === 'close') botstate.setStatus('reconectando');

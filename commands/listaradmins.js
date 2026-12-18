@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "listaradmins",
+    aliases: ["admins", "listadmins"],
     descricao: "Lista todos os administradores do grupo",
     categoria: "admin",
     executar: async (sock, msg, commandArgs) => {

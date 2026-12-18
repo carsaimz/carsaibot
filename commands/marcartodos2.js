@@ -1,5 +1,6 @@
 module.exports = {
 nome: "marcartodos2",
+aliases: ["todos2", "tagall2"],
 descricao: "Marca todos os membros do grupo",
 categoria: "grupos",
 executar: async (sock, msg, commandArgs) => {

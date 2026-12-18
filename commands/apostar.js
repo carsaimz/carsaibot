@@ -4,6 +4,7 @@ const path = require('path');
 
 module.exports = {
     nome: "apostar",
+    aliases: ["bet", "aposta", "roleta"],
     descricao: "Apostar uma quantia na roleta. Ganhe o dobro ou perca tudo.",
     categoria: "jogos",
     exemplo: "apostar 100",

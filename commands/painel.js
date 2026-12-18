@@ -23,7 +23,7 @@ module.exports = {
     nome: "painel",
     descricao: "Mostra o link e o estado do painel web (dashboard)",
     categoria: "informacao",
-    aliases: ["dashboard", "webpainel"],
+    aliases: ["webpainel", "painelweb", "sitepainel"],
     exemplo: "!painel",
     executar: async (sock, msg) => {
         const from = msg.key.remoteJid;

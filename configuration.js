@@ -124,16 +124,27 @@ module.exports = {
     activationKey: env('ACTIVATION_KEY', 'cbot-12345'),
 
     // ===================== PAINEL WEB (DASHBOARD) =====================
-    // Inicia automaticamente junto com o bot, no mesmo processo.
-    // Na plataforma freesrv/wispbyte o subdomínio abaixo aponta para a porta.
+    // Inicia automaticamente junto com o bot, no MESMO processo — em qualquer
+    // máquina (hospedagem, PC, Termux) sem depender de um servidor específico.
+    //
+    // Porta (nesta ordem): PORT (padrão de PaaS/Termux) -> SERVER_PORT
+    // (Pterodactyl/Wispbyte) -> DASH_PORT -> 8080.
+    //   • Termux/PC:      npm start            -> http://localhost:8080
+    //   • Outra porta:    PORT=8030 npm start  -> http://localhost:8030
+    //   • Wispbyte/freesrv: a plataforma injeta SERVER_PORT (ex: 13221) e o
+    //     subdomínio carsaibot.freesrv.com aponta para essa porta.
+    // IMPORTANTE: o servidor escuta em 0.0.0.0 (nunca apenas localhost),
+    // para funcionar atrás de proxies e na rede local.
     dashboard: {
         enabled: envBool('DASHBOARD', true),
-        // Ordem: PORT (padrão PaaS) -> SERVER_PORT (Pterodactyl/Wispbyte)
-        // -> 13221 (porta atribuída no painel da Wispbyte para carsaibot.freesrv.com).
-        // IMPORTANTE: o servidor escuta em 0.0.0.0 (nunca apenas localhost).
-        port: envInt('PORT', envInt('SERVER_PORT', 13221)),
+        port: envInt('PORT', envInt('SERVER_PORT', envInt('DASH_PORT', 8080))),
+        host: env('DASH_HOST', '0.0.0.0'),
         password: env('DASH_PASSWORD', 'carsaidev'),
-        publicUrl: env('DASHBOARD_URL', 'https://carsaibot.freesrv.com'),
+        // URL público só para exibição (log/painel). Sem env, mostra localhost.
+        get publicUrl() {
+            const expl = process.env.DASHBOARD_URL;
+            return expl && expl !== '' ? expl : `http://localhost:${this.port}`;
+        },
     },
 
     // ===================== APIS EXTERNAS =====================

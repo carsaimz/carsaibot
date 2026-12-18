@@ -2,6 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "audio",
+    aliases: ["converteraudio", "audioformatos"],
     descricao: "Converte áudio para diferentes formatos",
     categoria: "midia",
     executar: async (sock, msg, commandArgs) => {

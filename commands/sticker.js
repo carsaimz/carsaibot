@@ -3,6 +3,7 @@ const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
 module.exports = {
     nome: "sticker",
+    aliases: ["s", "stickers", "stiker"],
     descricao: "Criar sticker de imagem ou vídeo.",
     categoria: "utilidades",
     exemplo: "sticker (marque uma imagem/vídeo)",
