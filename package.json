@@ -1,7 +1,7 @@
 {
   "name": "carsaibot",
   "version": "0.1.0",
-  "description": "Bot modular e profissional para WhatsApp, desenvolvido com a versão mais recente do Baileys. Parte do ecossistema CarsaiMz, oferece automação avançada, gerenciamento de grupos e arquitetura escalável para desenvolvedores e empreendedores em Moçambique e além. cbot / carsai",
+  "description": "Bot modular e profissional para WhatsApp, desenvolvido com a versão mais recente do Baileys. Parte do ecossistema CarsaiMz, oferece automação avançada, gerenciamento de grupos e arquitetura escalável para desenvolvedores e empreendedores em Moçambique e além.",
   "main": "index.js",
   "type": "commonjs",
   "scripts": {
@@ -47,7 +47,7 @@
     "node": ">=18.0.0",
     "npm": ">=9.0.0"
   },
-  "author": "CarsaiDev <carsaideveloper@gmail.com> (https://carsaimz.site)",
+  "author": "CarsaiDev <carsaideveloper@gmail.com> (https://carsaidev.vercel.app)",
   "contributors": [
     {
       "name": "Comunidade Carsai",
@@ -67,8 +67,7 @@
     "carsaimz",
     "nodejs",
     "100-comandos",
-    "bot-avançado",
-    "cbot"
+    "bot-avançado"
   ],
   "repository": {
     "type": "git",
@@ -78,7 +77,7 @@
     "url": "https://github.com/carsaimz/carsaibot/issues",
     "email": "suporte.carsaimz@gmail.com"
   },
-  "homepage": "https://carsaimz.site/projects/",
+  "homepage": "https://carsaimz.vercel.app",
   "funding": [
     {
       "type": "individual",

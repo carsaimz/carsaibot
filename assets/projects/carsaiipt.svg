@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 600" role="img" aria-labelledby="title">
+  <title id="title">Carsai IPT — ensino de língua inglesa</title>
+  <defs>
+    <linearGradient id="ipt" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12b981"/>
+      <stop offset="1" stop-color="#087b72"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="600" rx="36" fill="#09151c"/>
+  <circle cx="450" cy="218" r="128" fill="url(#ipt)"/>
+  <path d="M383 173h134a33 33 0 0 1 0 66h-82l-47 41v-41h-5a33 33 0 0 1 0-66z" fill="#f2fff9"/>
+  <text x="450" y="218" fill="#087b72" font-family="Arial, Helvetica, sans-serif" font-size="38" font-weight="800" text-anchor="middle">EN</text>
+  <text x="450" y="415" fill="#f2fff9" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="900" letter-spacing="4" text-anchor="middle">CARSAI IPT</text>
+  <text x="450" y="478" fill="#9be5cf" font-family="Arial, Helvetica, sans-serif" font-size="22" letter-spacing="3" text-anchor="middle">PROGRAMA DE LÍNGUA INGLESA</text>
+</svg>

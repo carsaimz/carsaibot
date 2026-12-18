@@ -27,8 +27,7 @@ module.exports = {
     exemplo: "!dono add 258840000000",
     executar: async (sock, msg, commandArgs, ctx) => {
         const from = msg.key.remoteJid;
-        const sender = msg.key.participant || from;
-        const altSender = msg.senderPn || '';
+        const { sender, altSender } = owners.getSenderIdentifiers(msg);
         const donoAtual = owners.isOwner(sender, altSender);
 
         const acao = (commandArgs[0] || '').toLowerCase();

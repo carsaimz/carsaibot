@@ -219,7 +219,7 @@ function onConnectionUpdate(sock, update) {
 
     if (connection === 'open') {
         state.reconnectAttempts = 0;
-        console.log(colors.success('[CONEXAO] Bot conectado com sucesso! - CarsaiBot (cbot)'));
+        console.log(colors.success('[CONEXAO] Bot conectado com sucesso! - CarsaiBot'));
     }
 
     if (connection === 'close') {
@@ -286,9 +286,7 @@ function registerMessageHandlers(sock) {
 
             const isGroup = from.endsWith('@g.us');
             const isChannel = from.endsWith('@newsletter'); // Canais (newsletter)
-            const sender = msg.key.participant || from;
-            // Em conversas LID (comunidades/canais), o número real pode vir em senderPn
-            const altSender = msg.senderPn || msg.key.participantAlt || '';
+            const { sender, altSender } = owners.getSenderIdentifiers(msg);
             const userName = msg.pushName || 'Usuario';
             const botNumber = sock.user?.id ? `${sock.user.id.split(':')[0]}@s.whatsapp.net` : '';
 
@@ -491,7 +489,7 @@ function registerMessageHandlers(sock) {
                         `├ 👤 Ola @${cleanNumber}!\n` +
                         `├ 📍 Grupo: *${metadata.subject}*\n` +
                         `├ 📜 Regras: ${metadata.desc ? metadata.desc.substring(0, 100) + '...' : 'Sem descricao.'}\n│\n` +
-                        `├ 🤖 Eu sou o *${config.botName}* (cbot)\n` +
+                        `├ 🤖 Eu sou o *${config.botName}*\n` +
                         `├ ✍️ Digite *${config.prefix}menu* para ver tudo!\n` +
                         `╰───────────────╯\n` +
                         `Divirta-se e siga as regras!${footer()}`;
@@ -555,7 +553,7 @@ async function startBot() {
     sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
     registerMessageHandlers(sock);
 
-    console.log(colors.success(`\n${config.botName} (cbot) v${config.versao} iniciado!`));
+    console.log(colors.success(`\n${config.botName} v${config.versao} iniciado!`));
     console.log(colors.info(`Prefixo: ${config.prefix}`));
     console.log(colors.info(`Comandos carregados: ${state.commands.size}`));
     console.log(colors.info(`Fuso horario: ${config.timezone}`));

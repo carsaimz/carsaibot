@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 640" role="img" aria-labelledby="title description">
+  <title id="title">CarsaiBot</title>
+  <desc id="description">Marca do assistente CarsaiBot, parte do ecossistema CarsaiMz.</desc>
+  <defs>
+    <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111a33"/>
+      <stop offset="1" stop-color="#070b16"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff637d"/>
+      <stop offset="1" stop-color="#ff9a64"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="640" rx="112" fill="url(#background)"/>
+  <circle cx="320" cy="275" r="172" fill="#192642" stroke="#304367" stroke-width="8"/>
+  <path d="M320 75v45" stroke="url(#accent)" stroke-linecap="round" stroke-width="18"/>
+  <circle cx="320" cy="66" r="18" fill="#ff637d"/>
+  <rect x="194" y="185" width="252" height="190" rx="58" fill="#f3f6ff"/>
+  <rect x="224" y="235" width="54" height="54" rx="20" fill="#ff637d"/>
+  <rect x="362" y="235" width="54" height="54" rx="20" fill="#ff637d"/>
+  <path d="M258 324h124" stroke="#192642" stroke-linecap="round" stroke-width="16"/>
+  <path d="M166 245h28m252 0h28M166 315h28m252 0h28" stroke="#90a5d1" stroke-linecap="round" stroke-width="14"/>
+  <text x="320" y="465" fill="#fff" font-family="Arial, Helvetica, sans-serif" font-size="52" font-weight="700" text-anchor="middle">CARSAIBOT</text>
+  <text x="320" y="514" fill="#ff9a9f" font-family="Arial, Helvetica, sans-serif" font-size="19" letter-spacing="5" text-anchor="middle">BY CARSAIDEV</text>
+</svg>
