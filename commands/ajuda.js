@@ -2,6 +2,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
+const { caixa, centro } = require('../lib/utils');
 
 // Load FAQs
 const faqPath = path.join(__dirname, '../storage/faq.json');
@@ -37,14 +38,14 @@ module.exports = {
         // If no arguments, show general help
         if (commandArgs.length === 0) {
             return sock.sendMessage(fromJid, { 
-                text: `🤖 *Sistema de Ajuda Automática*\n\n` +
+                text: `${caixa('🤖 *SISTEMA DE AJUDA*')}\n\n` +
                       `💡 *Como usar:* Digite sua pergunta após o comando\n` +
                       `📝 *Exemplos:*\n` +
                       `• !ajuda como usar o bot\n` +
                       `• !ajuda comandos disponíveis\n` +
                       `• !ajuda configurar\n\n` +
                       `📚 *FAQs disponíveis:* ${loadFAQs().faqs.length} perguntas cadastradas\n` +
-                      `🔍 *Busca inteligente:* Encontra a response mais relevante - CarsaiBot`
+                      `${centro('🔍 *Busca inteligente* — encontra a resposta mais relevante')}`
             }, { quoted: msg });
         }
         

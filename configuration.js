@@ -33,7 +33,10 @@ module.exports = {
     // ===================== IDENTIDADE =====================
     botName: env('BOT_NAME', 'CarsaiBot'),
     ownerName: env('OWNER_NAME', 'CarsaiDev'),
-    logo: 'carsaimz.png',
+    // LOGO do bot: PNG (enviado como imagem nos menus do WhatsApp — o
+    // WhatsApp não renderiza SVG). O desenho-fonte é o assets/carsaibot.svg
+    // (balão do WhatsApp + antena de robô), exportado para PNG 1024px.
+    logo: 'assets/carsaibot.png',
     botLogo: 'assets/carsaibot.svg',
     versao: version,
 

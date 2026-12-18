@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
-const { footer } = require('../lib/utils');
+const { footer, caixa } = require('../lib/utils');
 const { sendList } = require('../lib/buttons');
 
 const ROOT = path.join(__dirname, '..');
@@ -118,7 +118,7 @@ module.exports = {
         }
 
         const catalog = PROJECTS.map(formatProject).join('\n\n');
-        const text = `╭─⌈ 🌐 *PROJETOS CARSAIMZ* ⌋─╮\n\n${catalog}\n\n` +
+        const text = `${caixa('🌐 *PROJETOS CARSAIMZ*')}\n\n${catalog}\n\n` +
             `🖼️ Para receber um logótipo, use ${formatCommand('projetos <nome>')}.\n` +
             `Exemplos: ${formatCommand('projetos carsailms')} • ${formatCommand('projetos bot')}${footer()}`;
         await sock.sendMessage(from, { text }, { quoted: msg });

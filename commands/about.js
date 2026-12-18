@@ -9,8 +9,9 @@
  */
 const fs = require('fs');
 const os = require('os');
+const path = require('path');
 const config = require('../configuration');
-const { footer } = require('../lib/utils');
+const { footer, caixaMulti, centro } = require('../lib/utils');
 
 /** Conta os comandos reais carregados (ficheiros válidos na pasta commands/). */
 function contarComandos() {
@@ -36,16 +37,14 @@ module.exports = {
         const ramMB = Math.round(process.memoryUsage().heapUsed / 1024 / 1024);
         const delay = `${(config.messageDelay / 1000).toFixed(0)}-${((config.messageDelay + config.messageJitter) / 1000).toFixed(0)}s`;
 
-        const texto = `╔══════════════════════════════════════╗
-║  🤖 *SOBRE O ${config.botName.toUpperCase()} (CBOT)*
-╚══════════════════════════════════════╝
+        const texto = `${caixaMulti([
+            `🤖 *SOBRE O ${config.botName.toUpperCase()}*`,
+            `(${config.versao}) • apelido cbot`,
+        ])}
 
 *1. QUEM SOU EU?*
-Sou o *${config.botName}* (apelido *cbot*), um bot completo para
-WhatsApp criado em Moçambique, parte do ecossistema *CarsaiMz*.
-Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys
-(WhatsApp Web) e Node.js ${process.version.split('.')[0]} — sem precisar
-de WhatsApp Business API nem de servidores pagos.
+Sou o *${config.botName}* (apelido *cbot*), um bot completo para WhatsApp criado em Moçambique, parte do ecossistema *CarsaiMz*.
+Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node.js ${process.version.split('.')[0]} — sem precisar de WhatsApp Business API nem de servidores pagos.
 
 🧑‍💻 *Desenvolvedor:* CarsaiDev
 🏢 *Organização:* Carsai Mozambique
@@ -127,9 +126,20 @@ por categoria, ou *${config.prefix}ajuda* com uma dúvida.
 📊 *Neste momento:* online há ${uptimeMin} min • RAM ${ramMB} MB
 🖥️ *Servidor:* ${os.platform()}-${os.arch()} • Node ${process.version}
 
-💡 *Parte do ecossistema CarsaiMz — feito com dedicação em Moçambique*${footer()}`;
+${centro('💡 *Parte do ecossistema CarsaiMz — feito com dedicação em Moçambique*')}${footer()}`;
 
-        await sock.sendMessage(from, { text: texto }, { quoted: msg });
+        // Envia a LOGO nova (carsaibot.png) com o texto por cima (caption);
+        // se falhar (ex: arquivo ausente), cai para texto simples.
+        try {
+            const logoPath = path.resolve(__dirname, '..', config.logo || 'assets/carsaibot.png');
+            if (fs.existsSync(logoPath)) {
+                const logo = fs.readFileSync(logoPath);
+                return await sock.sendMessage(from, { image: logo, caption: texto }, { quoted: msg });
+            }
+            throw new Error('logo ausente');
+        } catch (_) {
+            await sock.sendMessage(from, { text: texto }, { quoted: msg });
+        }
     }
 };
 /* CarsaiBot - cbot - carsai - CarsaiDev */

@@ -215,6 +215,50 @@ function scheduleReconnect(motivo) {
     }, delay);
 }
 
+// ===================== SESSÃO AUTO-LIMPA NA DESCONEXÃO =====================
+// Quando o WhatsApp encerra a sessão (logout, banimento, sessão inválida),
+// o bot NÃO termina: remove a sessão local, reinicia o socket no MESMO
+// processo e volta a exibir QR/código de pareamento (também no painel web).
+// Codigos que exigem novo pareamento (Baileys DisconnectReason):
+//   loggedOut 401 | forbidden 403 | badSession 500 | multideviceMismatch 411
+function limparSessaoNoDisco() {
+    const sessionDir = path.join(__dirname, 'lib', 'session_data');
+    try {
+        fs.rmSync(sessionDir, { recursive: true, force: true });
+        return true;
+    } catch (e) {
+        console.log(colors.error(`[CONEXAO] Falha ao limpar a sessão: ${e.message}`));
+        return false;
+    }
+}
+
+function reiniciarComSessaoNova(motivo) {
+    if (state.shuttingDown || state.isReconnecting) return;
+
+    const limpa = limparSessaoNoDisco();
+    console.log(colors.error(`[CONEXAO] ${motivo}`));
+    console.log(colors.warning(
+        limpa
+            ? '[CONEXAO] Sessão limpa AUTOMATICAMENTE. Gerando novo pareamento (QR/código no painel web)...'
+            : '[CONEXAO] Vou tentar reconectar mesmo assim...'
+    ));
+    stats.pushLog('warning', `Sessão deslogada pelo WhatsApp — sessão limpa automaticamente (${motivo})`);
+
+    // Fecha o socket antigo e sobe um novo dentro do mesmo processo:
+    // o painel web continua no ar com o QR novo pronto para parear.
+    state.shuttingDown = true;
+    try { if (state.sock) state.sock.end(new Error(motivo)); } catch (_) { /* já fechado */ }
+    if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
+    try { require('./lib/botstate').setStatus('reconectando'); } catch (_) { /* */ }
+
+    setTimeout(() => {
+        state.shuttingDown = false;
+        state.isReconnecting = false;
+        state.reconnectAttempts = 0;
+        startBot().catch((e) => scheduleReconnect(`Falha após limpar sessão: ${e.message}`));
+    }, 2000);
+}
+
 function onConnectionUpdate(sock, update) {
     const { connection, lastDisconnect } = update;
 
@@ -233,10 +277,17 @@ function onConnectionUpdate(sock, update) {
             return;
         }
 
-        if (errorCode === DisconnectReason.loggedOut) {
-            console.log(colors.error('[CONEXAO] Sessao desconectada pelo WhatsApp (loggedOut).'));
-            console.log(colors.warning('Para parear novamente, limpe a sessao com: npm run limpar-sessao'));
-            gracefulShutdown('loggedOut');
+        // Sessões mortas: WhatsApp deslogou / sessão corrompida / conta banida.
+        // Limpa a sessão automaticamente e volta para o pareamento — sem
+        // encerrar o processo e sem pedir ao dono para rodar limpeza manual.
+        if (
+            errorCode === DisconnectReason.loggedOut ||
+            errorCode === DisconnectReason.forbidden ||
+            errorCode === DisconnectReason.badSession ||
+            errorCode === DisconnectReason.multideviceMismatch
+        ) {
+            const nome = DisconnectReason[errorCode] || String(errorCode);
+            reiniciarComSessaoNova(`Sessão encerrada pelo WhatsApp (${nome}, código ${errorCode})`);
             return;
         }
 

@@ -5,7 +5,7 @@
  */
 const os = require('os');
 const config = require('../configuration');
-const { footer } = require('../lib/utils');
+const { footer, caixaMulti } = require('../lib/utils');
 
 module.exports = {
     nome: "creditos",
@@ -17,9 +17,10 @@ module.exports = {
         const from = msg.key.remoteJid;
         const uptime = Math.floor(process.uptime() / 60);
 
-        const texto = `╔══════════════════════════════════╗
-║  🔧 *CRÉDITOS DE DESENVOLVIMENTO*
-╚══════════════════════════════════╝
+        const texto = `${caixaMulti([
+            `🔧 *CRÉDITOS DE DESENVOLVIMENTO*`,
+            `${config.botName} (cbot) v${config.versao}`,
+        ])}
 
 👤 *Desenvolvedor:* CarsaiDev
 🏢 *Organização:* Carsai Mozambique

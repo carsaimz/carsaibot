@@ -5,7 +5,7 @@
  */
 const config = require('../configuration');
 const os = require('os');
-const { footer } = require('../lib/utils');
+const { footer, caixaMulti } = require('../lib/utils');
 
 module.exports = {
     nome: "info",
@@ -22,9 +22,10 @@ module.exports = {
         const usoMemoria = Math.round((memoriaUsada / memoriaTotal) * 100);
         const uptimeMin = Math.round(process.uptime() / 60);
 
-        const infoTexto = `╔═══════════════════════════════╗
-║ 🤖 *INFORMAÇÕES DO BOT*
-╚═══════════════════════════════╝
+        const infoTexto = `${caixaMulti([
+            `🤖 *INFORMAÇÕES DO BOT*`,
+            `${config.botName} v${config.versao}`,
+        ])}
 
 🔧 *Bot:* ${config.botName} v${config.versao}
 👤 *Desenvolvedor:* CarsaiDev

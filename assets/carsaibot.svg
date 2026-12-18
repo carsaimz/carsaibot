@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="cbTitle cbDesc">
   <title id="cbTitle">CarsaiBot (cbot)</title>
-  <desc id="cbDesc">Logotipo do CarsaiBot — balão de conversa com rosto de robô, por CarsaiDev / CarsaiMz.</desc>
+  <desc id="cbDesc">Logotipo do CarsaiBot — glifo do WhatsApp em verde com antena de robô e brilho ciano, sobre cartão escuro. Por CarsaiDev / CarsaiMz.</desc>
 
   <defs>
     <!-- Fundo escuro do painel -->
@@ -10,72 +10,53 @@
       <stop offset="1" stop-color="#080d18"/>
     </linearGradient>
 
-    <!-- Acento principal: azul -> verde -->
-    <linearGradient id="cbAccent" x1=".1" y1="0" x2=".9" y2="1">
-      <stop offset="0" stop-color="#4f7df9"/>
-      <stop offset="1" stop-color="#34c98e"/>
+    <!-- Verde oficial do WhatsApp -->
+    <linearGradient id="cbWa" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5BF07C"/>
+      <stop offset=".45" stop-color="#25D366"/>
+      <stop offset="1" stop-color="#0E9E5B"/>
     </linearGradient>
 
-    <!-- Versão clara do acento (detalhes) -->
-    <linearGradient id="cbAccentSoft" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#7ea2ff"/>
-      <stop offset="1" stop-color="#5fe0ab"/>
-    </linearGradient>
-
-    <!-- Brilho por trás do balão -->
-    <radialGradient id="cbGlow" cx=".5" cy=".45" r=".55">
-      <stop offset="0" stop-color="#4f7df9" stop-opacity=".35"/>
-      <stop offset="1" stop-color="#4f7df9" stop-opacity="0"/>
+    <!-- Brilho ciano da antena/tecnologia -->
+    <radialGradient id="cbGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#7CFFF2" stop-opacity=".95"/>
+      <stop offset=".55" stop-color="#22D3EE" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#22D3EE" stop-opacity="0"/>
     </radialGradient>
-
-    <!-- Vidro do balão -->
-    <linearGradient id="cbGlass" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#ffffff"/>
-      <stop offset="1" stop-color="#e9eeff"/>
+    <linearGradient id="cbAntena" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#67E8F9"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
     </linearGradient>
+
+    <!-- Sombra suave do glifo -->
+    <filter id="cbShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="10" stdDeviation="18" flood-color="#000000" flood-opacity=".45"/>
+    </filter>
   </defs>
 
-  <!-- Painel de fundo -->
-  <rect width="512" height="512" rx="118" fill="url(#cbBg)"/>
-  <rect x="3" y="3" width="506" height="506" rx="115" fill="none" stroke="#33415f" stroke-opacity=".7" stroke-width="5"/>
-  <circle cx="256" cy="238" r="168" fill="url(#cbGlow)"/>
+  <!-- Cartão de fundo -->
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="url(#cbBg)"/>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="none" stroke="#25D366" stroke-opacity=".28" stroke-width="6"/>
 
-  <!-- Antena -->
-  <g>
-    <path d="M256 106v34" stroke="url(#cbAccent)" stroke-width="16" stroke-linecap="round"/>
-    <circle cx="256" cy="96" r="17" fill="url(#cbAccentSoft)"/>
-    <circle cx="256" cy="96" r="27" fill="none" stroke="#4f7df9" stroke-opacity=".3" stroke-width="7"/>
+  <!-- Anel tecnológico subtil -->
+  <circle cx="256" cy="292" r="186" fill="none" stroke="#22D3EE" stroke-opacity=".18" stroke-width="6" stroke-dasharray="10 16" stroke-linecap="round"/>
+
+  <!-- Antena do robô -->
+  <g filter="url(#cbShadow)">
+    <line x1="256" y1="150" x2="256" y2="86" stroke="url(#cbAntena)" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="256" cy="68" r="15" fill="#22D3EE"/>
+    <circle cx="256" cy="68" r="7" fill="#EAFDFF"/>
+    <path d="M148 96 l14 14 M364 96 l-14 14" stroke="#22D3EE" stroke-opacity=".75" stroke-width="9" stroke-linecap="round"/>
+    <path d="M132 168 h16 M364 168 h16" stroke="#67E8F9" stroke-opacity=".55" stroke-width="8" stroke-linecap="round"/>
+  </g>
+  <!-- Halo da antena -->
+  <circle cx="256" cy="68" r="42" fill="url(#cbGlow)"/>
+
+  <!-- Glifo do WhatsApp (balão + telefone) -->
+  <g transform="translate(106 166) scale(12.5)" filter="url(#cbShadow)">
+    <path fill="url(#cbWa)" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a11.51 11.51 0 01-8.488-3.75 11.51 11.51 0 01-2.76-8.42c.075-3.917 1.61-7.448 4.375-9.852a11.35 11.35 0 017.607-2.757c3.056 0 5.927 1.164 8.084 3.278a11.34 11.34 0 013.392 8.094c-.005 6.27-5.137 11.373-11.46 11.373m10.807-11.059C22.565 5.609 17.762.98 11.985.98 5.99.98 1.086 5.878 1.086 11.869c0 1.929.506 3.742 1.391 5.314L1 23l6.005-1.553a10.9 10.9 0 005.08 1.293h.004c5.99 0 10.89-4.898 10.89-10.889 0-2.91-1.135-5.647-3.199-7.706"/>
   </g>
 
-  <!-- Balão de conversa (silhueta única, cauda à esquerda em baixo) -->
-  <path d="M256 150c-76 0-138 50-138 112 0 34 19 64 49 84l-13 43c-3 9 7 16 15 11l50-31c12 3 24 5 37 5 76 0 138-50 138-112s-62-112-138-112Z"
-        fill="url(#cbGlass)" stroke="#c6d2f5" stroke-width="5"/>
-
-  <!-- Visor do robô -->
-  <rect x="176" y="222" width="160" height="72" rx="34" fill="#101a30"/>
-  <rect x="182" y="228" width="148" height="60" rx="29" fill="none" stroke="#2c3c63" stroke-width="4"/>
-
-  <!-- Olhos -->
-  <circle cx="222" cy="258" r="17" fill="url(#cbAccentSoft)"/>
-  <circle cx="290" cy="258" r="17" fill="url(#cbAccentSoft)"/>
-  <circle cx="227" cy="252" r="6" fill="#ffffff" opacity=".9"/>
-  <circle cx="295" cy="252" r="6" fill="#ffffff" opacity=".9"/>
-
-  <!-- Sorriso -->
-  <path d="M226 320q30 20 60 0" fill="none" stroke="#101a30" stroke-width="12" stroke-linecap="round"/>
-
-  <!-- Pulso/escrita no balão -->
-  <g fill="url(#cbAccent)" opacity=".85">
-    <circle cx="196" cy="346" r="7"/>
-    <circle cx="220" cy="346" r="7" opacity=".65"/>
-    <circle cx="244" cy="346" r="7" opacity=".4"/>
-  </g>
-
-  <!-- Indicador online -->
-  <g>
-    <circle cx="408" cy="398" r="34" fill="#0e1524"/>
-    <circle cx="408" cy="398" r="24" fill="#34c98e"/>
-    <circle cx="408" cy="398" r="34" fill="none" stroke="#34c98e" stroke-opacity=".35" stroke-width="8"/>
-  </g>
+  <!-- Brilho de vidro -->
+  <path d="M96 140c38-52 96-84 160-84 22 0 44 4 64 11-58-10-124 4-172 46-30 26-52 58-64 92-8-22-4-44 12-65z" fill="#ffffff" opacity=".07"/>
 </svg>
-<!-- CarsaiBot - cbot - CarsaiDev - carsaimz -->

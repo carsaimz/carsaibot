@@ -4,6 +4,35 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-19 (onda 7 — logo WhatsApp, sessão auto-limpa, menus centrados, +12 comandos)
+
+### Adicionado
+
+- **Logo nova com o WhatsApp no centro:** `assets/carsaibot.svg` redesenhada com o glifo oficial do WhatsApp (balão + telefone) no meio, antena de robô com halo ciano, anel tecnológico e cartão escuro. Novo `assets/carsaibot.png` (1024px, gerado com cairosvg) usado como imagem nos menus do WhatsApp (`!menu` e `!about`), pois o WhatsApp não renderiza SVG. `configuration.js` passa a apontar `logo` para o PNG.
+- **12 novos comandos com APIs públicas (todas testadas, sem chave):**
+  - `!pais <nome>` — capital/região/renda/população (CountriesNow + Banco Mundial) + imagem da bandeira (flagcdn);
+  - `!feriados [país] [ano]` — feriados públicos (Nager.Date; Moçambique/MZ suportado, com sugestão de códigos vizinhos);
+  - `!letra <artista>; <música>` — letras de músicas (LRCLIB);
+  - `!gato` / `!cao [raça]` — fotos aleatórias (TheCatAPI / Dog CEO), enviam imagem direto no chat;
+  - `!pokemon <nome|nº>` — ficha com tipos em português, stats e arte oficial (PokéAPI);
+  - `!nasa [aleatoria]` — foto astronómica do dia (NASA APOD, DEMO_KEY, com aviso claro se limitada);
+  - `!terremoto [mag]` — últimos sismos do mundo (USGS);
+  - `!cor <hex|nome>` — nome traduzido, RGB/HSL e cor complementar (TheColorAPI);
+  - `!distancia <a> -> <b>` — distância entre cidades (Nominatim + haversine + estimativa rodoviária);
+  - `!versiculo <livro> <cap>:<verso>` — Bíblia em português, tradução Bíblia Livre (bible.helloao.org), com mapa dos 66 livros;
+  - `!meme` — meme aleatório com título/subreddit/upvotes (meme-api.com).
+- **Sistema de estilo dos menus em `lib/utils.js`:** `larguraVisual()` (emojis=2 colunas, bandeiras=par), `centro()`, `caixa()` e `caixaMulti()` (largura auto-ajustável) e `divisor()`.
+
+### Alterado
+
+- **Menus redesenhados (caixas abertas + texto centrado):** o `!menu` (hero + secções "Comandos por categoria", "Atalhos de categoria" e "Dicas rápidas"), sub-menus por categoria, `!about` (que agora também envia a logo com a apresentação), `!creditos`, `!info`, `!projetos` e `!ajuda` usam caixas `╭─╮ … ╰─╯` com o texto **sem barras laterais `│`** e centrado por largura visual — acabou o desalinhamento em que as linhas "fechavam" torto no início/fim.
+
+### Corrigido
+
+- **Sessão auto-limpa na desconexão:** em `loggedOut` (401), `forbidden` (403), `badSession` (500) e `multideviceMismatch` (411) o bot já **não encerra o processo** nem pede `npm run limpar-sessao`: limpa `lib/session_data` automaticamente, reinicia o socket no mesmo processo (dashboard continua no ar) e volta a gerar QR/código de pareamento. Quedas comuns (428/408/515) continuam a reconectar **sem** limpar a sessão.
+- Verificação ao vivo do fluxo "limpar sessão + conectar outro número" no painel: `POST /api/connect/logout` → sessão apagada → **QR novo** disponível via `/api/status` sem reiniciar o processo.
+
+
 ## [0.1.0] - 2026-12-18 (onda 6 — site refeito do zero, comando !about, sem duplicações)
 
 ### Corrigido

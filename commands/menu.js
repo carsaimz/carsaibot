@@ -9,7 +9,7 @@
 const fs = require('fs');
 const path = require('path');
 const config = require('../configuration');
-const { footer, pagamentosText } = require('../lib/utils');
+const { footer, pagamentosText, caixa, caixaMulti, centro, divisor } = require('../lib/utils');
 const { sendList, sendImageList } = require('../lib/buttons');
 
 function formatCommand(command) {
@@ -115,24 +115,24 @@ function buildMenuForCategory(userName, categoryKey) {
 
     cmds.sort((a, b) => a.nome.localeCompare(b.nome));
 
-    let text = `╔══════════════════════════╗
-║ ⚡ *${config.botName.toUpperCase()}* — ${format.title.toUpperCase()}
-╚══════════════════════════╝
-👤 *Usuário:* ${userName}
-🤖 *Versão:* v${config.versao} • 🔧 CarsaiDev
-🔢 *Comandos nesta categoria:* ${cmds.length}
-
-`;
+    // Hero box aberta, tudo centrado (sem │ nas pontas)
+    let text = caixaMulti([
+        `🤖 *${config.botName.toUpperCase()}*`,
+        format.title.toUpperCase(),
+        `👤 ${userName}`,
+        `🔧 CarsaiDev • v${config.versao}`,
+        `${cmds.length} comando(s) nesta categoria`,
+    ]) + `\n\n`;
     for (const cmd of cmds) {
-        text += `├ ${formatCommand(cmd.nome)} — ${cmd.descricao}\n`;
+        text += `• ${formatCommand(cmd.nome)} — ${cmd.descricao}\n`;
         // Mostra os apelidos/aliases do comando (máx. 4) — aceitam-se os dois
         if (Array.isArray(cmd.aliases) && cmd.aliases.length > 0) {
             const apelidos = cmd.aliases.slice(0, 4).map(a => formatCommand(a)).join(', ');
-            text += `│   ↳ também: ${apelidos}\n`;
+            text += `   ↳ também: ${apelidos}\n`;
         }
     }
-    text += `╰─────────────────╯\n\n`;
-    text += `🔙 Menu completo: ${formatCommand('menu')}${footer()}`;
+    text += `\n${divisor()}\n\n`;
+    text += centro(`🔙 Menu completo: ${formatCommand('menu')}`) + footer();
     return text;
 }
 
@@ -215,23 +215,17 @@ module.exports = {
         const categories = groupCommands(loadedCommands);
         const sortedCategories = Object.keys(categories).sort();
 
-        let menuText = `╔══════════════════════════════════╗
-║  ⚡ *${config.botName.toUpperCase()}* ⚡
-║  🛠️  Bot WhatsApp Multi-Funcional
-║  🔧 By CarsaiDev • v${config.versao}
-╚══════════════════════════════════╝
+        // Hero box aberta e centrada (linhas fecham apenas no topo/base)
+        let menuText = caixaMulti([
+            `🤖 *${config.botName.toUpperCase()}*`,
+            `🛠️ Bot WhatsApp Multi-Funcional`,
+            `🔧 CarsaiDev • v${config.versao}`,
+        ]) + `\n\n`;
+        menuText += centro(`👋 Olá, *${userName}*!`) + `\n`;
+        menuText += centro(`📌 Prefixo: *${config.prefix}* • ${loadedCommands.length} comandos`) + `\n`;
+        menuText += centro(`🗂️ ${sortedCategories.length} categorias • 🕐 ${config.timezone}`) + `\n\n`;
 
-👤 *Olá, ${userName}!*
-🤖 *Prefixo:* ${config.prefix}
-📦 *Total de comandos:* ${loadedCommands.length}
-🗂️ *Categorias:* ${sortedCategories.length}
-🕐 *Fuso:* ${config.timezone}
-
-╭─────────────────────────────╮
-│ 📜 *COMANDOS POR CATEGORIA* │
-╰─────────────────────────────╯
-
-`;
+        menuText += caixa('📜 *COMANDOS POR CATEGORIA*') + `\n\n`;
 
         for (const category of sortedCategories) {
             const format = formatCategory(category);
@@ -245,25 +239,18 @@ module.exports = {
             menuText += `\n`;
         }
 
-        menuText += `╭─────────────────────────────╮
-│ 📂 *ATALHOS DE CATEGORIA*   │
-╰─────────────────────────────╯
-`;
+        menuText += caixa('📂 *ATALHOS DE CATEGORIA*') + `\n\n`;
         for (const category of sortedCategories) {
             const format = formatCategory(category);
             menuText += `• ${formatCommand(`menu ${category}`)} — ${format.title}\n`;
         }
 
         menuText += '\n';
-        menuText += `╭─────────────────────────────╮
-│ 💡 *DICAS RÁPIDAS*          │
-╰─────────────────────────────╯
-• ${formatCommand('menu download')} → só os downloads
-• ${formatCommand('ajuda <cmd>')} → ajuda detalhada
-• ${formatCommand('projetos')} → conheça os projetos CarsaiMz
-• Envie imagem/vídeo com legenda *s* → figurinha!
-
-`;
+        menuText += caixa('💡 *DICAS RÁPIDAS*') + `\n\n`;
+        menuText += `• ${formatCommand('menu download')} → só os downloads\n`;
+        menuText += `• ${formatCommand('ajuda <cmd>')} → ajuda detalhada\n`;
+        menuText += `• ${formatCommand('projetos')} → conheça os projetos CarsaiMz\n`;
+        menuText += `• Envie imagem/vídeo com legenda *s* → figurinha!\n\n`;
         menuText += pagamentosText();
 
         // A lista interativa abre ações diretas; se o cliente não a suportar, mostra comandos copiáveis.
