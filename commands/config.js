@@ -5,7 +5,7 @@
  * modos, senha do painel...) SEM editar configuration.js nem reiniciar:
  *
  *   !config                       -> lista todas as chaves editáveis
- *   !config get <chave>           -> mostra o valor atual (secrets integrais)
+ *   !config get <chave>           -> mostra o valor atual (secrets mascarados)
  *   !config set <chave> <valor>   -> altera e aplica na hora
  *   !config reset <chave>         -> volta ao valor padrão
  *   !config tipos                 -> explica os tipos aceites
@@ -65,12 +65,16 @@ module.exports = {
             if (!chave) {
                 return sock.sendMessage(from, { text: `❌ Indique a chave. *Exemplo:* !config get openWeatherKey${footer()}` }, { quoted: msg });
             }
+            if (!runtimeConfig.ESQUEMA[chave]) {
+                return sock.sendMessage(from, { text: `❌ Chave desconhecida: "${chave}". Use *!config* para ver as chaves disponíveis.${footer()}` }, { quoted: msg });
+            }
             const valor = runtimeConfig.getValor(chave);
             if (valor === undefined) {
                 return sock.sendMessage(from, { text: `❌ Chave desconhecida: "${chave}". Use *!config* para ver a lista.${footer()}` }, { quoted: msg });
             }
+            const valorSeguro = runtimeConfig.mascarar(chave, valor);
             return sock.sendMessage(from, {
-                text: `⚙️ *${chave}* = \`${String(valor)}\`${footer()}`
+                text: `⚙️ *${chave}* = \`${String(valorSeguro)}\`${footer()}`
             }, { quoted: msg });
         }
 
@@ -87,7 +91,7 @@ module.exports = {
             if (!r.ok) {
                 return sock.sendMessage(from, { text: `⚠️ ${r.motivo}${footer()}` }, { quoted: msg });
             }
-            let texto = `✅ *Configuração aplicada!*\n\n⚙️ *${chave}* = \`${chave.includes('Key') || chave.includes('password') ? '****' : String(r.valor)}\`\n\nGuardado em database/config.json (sobrevive a reinícios).`;
+            let texto = `✅ *Configuração aplicada!*\n\n⚙️ *${chave}* = \`${String(runtimeConfig.mascarar(chave, r.valor))}\`\n\nGuardado em database/config.json (sobrevive a reinícios).`;
             if (r.precisaReinicioPainel) {
                 texto += `\n\nℹ️ Configurações do painel web aplicam-se na próxima reinicialização (use !reload ou reinicie no painel).`;
             }
