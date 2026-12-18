@@ -2,17 +2,21 @@
 const config = require('../configuration');
 const axios = require('axios');
 
+function formatCommand(command) {
+    return `\`${config.prefix}${command}\``;
+}
+
 module.exports = {
     nome: "facebook",
     descricao: "Baixa vídeos do Facebook",
     categoria: "download",
-    exemplo: "!facebook <link>",
+    exemplo: `${config.prefix}facebook <link>`,
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         
         if (!commandArgs[0]) {
             return sock.sendMessage(fromJid, { 
-                text: "📘 *Facebook Downloader*\n\n📌 *Como usar:*\n!facebook <link do vídeo do Facebook>\n\n⚠️ *Apenas vídeos públicos*\n⚠️ *Pode não funcionar para alguns vídeos*"
+                text: `📘 *Facebook Downloader*\n\n📌 *Uso:* ${formatCommand('facebook <link do vídeo>')}\n\n⚠️ *Apenas vídeos públicos*\n⚠️ *Pode não funcionar para alguns vídeos*`
             });
         }
         

@@ -12,6 +12,10 @@ const config = require('../configuration');
 const { footer, pagamentosText } = require('../lib/utils');
 const { sendImageButtons } = require('../lib/buttons');
 
+function formatCommand(command) {
+    return `\`${config.prefix}${command}\``;
+}
+
 // Carregar todos os comandos do diretório commands/
 let loadedCommands = [];
 const commandsDir = __dirname;
@@ -42,7 +46,7 @@ try {
 // O próprio menu entra na lista para aparecer nos contadores
 loadedCommands.push({
     nome: "menu",
-    descricao: "Exibe este menu (!menu <categoria> p/ sub-menu)",
+    descricao: `Exibe este menu (${formatCommand('menu <categoria>')} p/ sub-menu)`,
     categoria: "informacao"
 });
 
@@ -120,10 +124,10 @@ function buildMenuForCategory(userName, categoryKey) {
 
 `;
     for (const cmd of cmds) {
-        text += `├ ${config.prefix}*${cmd.nome}* — ${cmd.descricao}\n`;
+        text += `├ ${formatCommand(cmd.nome)} — ${cmd.descricao}\n`;
     }
     text += `╰─────────────────╯\n\n`;
-    text += `🔙 Menu completo: ${config.prefix}menu${footer()}`;
+    text += `🔙 Menu completo: ${formatCommand('menu')}${footer()}`;
     return text;
 }
 
@@ -145,7 +149,7 @@ module.exports = {
             const categories = groupCommands(loadedCommands);
             const lista = Object.keys(categories).sort().join(', ');
             return sock.sendMessage(fromJid, {
-                text: `❌ Categoria "${commandArgs[0]}" não encontrada.\n\n📂 *Categorias disponíveis:*\n${lista}\n\nUse ${config.prefix}menu sem argumentos para o menu completo.${footer()}`
+                text: `❌ Categoria "${commandArgs[0]}" não encontrada.\n\n📂 *Categorias disponíveis:*\n${lista}\n\nUse ${formatCommand('menu')} sem argumentos para o menu completo.${footer()}`
             }, { quoted: msg });
         }
 
@@ -177,7 +181,7 @@ module.exports = {
 
             menuText += `*${format.title}* (${categoryCommands.length}):\n`;
             for (const cmd of categoryCommands) {
-                menuText += `  • ${config.prefix}${cmd.nome} — ${cmd.descricao}\n`;
+                menuText += `  • ${formatCommand(cmd.nome)} — ${cmd.descricao}\n`;
             }
             menuText += `\n`;
         }
@@ -185,8 +189,8 @@ module.exports = {
         menuText += `╭─────────────────────────────╮
 │ 💡 *DICAS RÁPIDAS*          │
 ╰─────────────────────────────╯
-• ${config.prefix}menu download → só os downloads
-• ${config.prefix}ajuda <cmd> → ajuda detalhada
+• ${formatCommand('menu download')} → só os downloads
+• ${formatCommand('ajuda <cmd>')} → ajuda detalhada
 • Envie imagem/vídeo com legenda *s* → figurinha!
 
 `;

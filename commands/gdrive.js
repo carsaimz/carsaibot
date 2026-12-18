@@ -1,5 +1,10 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
+const config = require('../configuration');
+
+function formatCommand(command) {
+    return `\`${config.prefix}${command}\``;
+}
 
 async function scrapeDrive(url) {
     try {
@@ -34,7 +39,7 @@ module.exports = {
     nome: "gdrive",
     descricao: "Obtém links de download direto do Google Drive.",
     categoria: "Download",
-    exemplo: "!gdrive https://drive.google.com/file/d/ID_DO_ARQUIVO",
+    exemplo: `${config.prefix}gdrive https://drive.google.com/file/d/ID_DO_ARQUIVO`,
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;
         const texto = msg.message.conversation || msg.message.extendedTextMessage?.text || "";
@@ -43,9 +48,8 @@ module.exports = {
         if (!url) {
             return await sock.sendMessage(from, {
                 text: "☁️ *Google Drive Downloader*\n\n" +
-                      "> !gdrive <URL>\n\n" +
-                      "*Exemplo:*\n" +
-                      "```!gdrive https://drive.google.com/file/d/1ABC123XYZ/view```\n\n" +
+                      `📌 *Uso:* ${formatCommand('gdrive <URL>')}\n\n` +
+                      `💡 *Exemplo:* ${formatCommand('gdrive https://drive.google.com/file/d/1ABC123XYZ/view')}\n\n` +
                       "*Nota:* Funciona apenas com links públicos do Google Drive."
             });
         }
