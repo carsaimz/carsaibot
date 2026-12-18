@@ -428,4 +428,4 @@ module.exports = {
         }, 3000);
     }
 };
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

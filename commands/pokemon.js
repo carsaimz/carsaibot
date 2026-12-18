@@ -3,7 +3,7 @@
  *
  * Uso: !pokemon <nome|número>   ex: !pokemon pikachu | !pokemon 25
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -73,4 +73,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

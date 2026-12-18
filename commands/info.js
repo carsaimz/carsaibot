@@ -1,7 +1,7 @@
 /**
  * commands/info.js - Informações do sistema + créditos
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const config = require('../configuration');
 const os = require('os');
@@ -49,4 +49,4 @@ module.exports = {
         await sock.sendMessage(fromJid, { text: infoTexto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

@@ -3,7 +3,7 @@
  *
  * Uso: !senha [comprimento]
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const crypto = require('crypto');
 const { footer } = require('../lib/utils');
@@ -52,4 +52,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

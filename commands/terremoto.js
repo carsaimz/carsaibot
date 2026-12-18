@@ -6,7 +6,7 @@
  * Mostra os últimos sismos significativos do mundo (magnitude, local,
  * hora e link do mapa). Fonte oficial do Serviço Geológico dos EUA.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -61,4 +61,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

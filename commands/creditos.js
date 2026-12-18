@@ -1,7 +1,7 @@
 /**
  * commands/creditos.js - Créditos de desenvolvimento do bot
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const os = require('os');
 const config = require('../configuration');
@@ -19,7 +19,7 @@ module.exports = {
 
         const texto = `${caixaMulti([
             `🔧 *CRÉDITOS DE DESENVOLVIMENTO*`,
-            `${config.botName} (cbot) v${config.versao}`,
+            `${config.botName}  v${config.versao}`,
         ])}
 
 👤 *Desenvolvedor:* CarsaiDev
@@ -31,7 +31,7 @@ module.exports = {
 ✉️ *Contacto:* carsaimozambique@gmail.com
 🤝 *Suporte:* suporte.carsaimz@gmail.com
 
-🤖 *Bot:* ${config.botName} (cbot) v${config.versao}
+🤖 *Bot:* ${config.botName}  v${config.versao}
 📚 *Base:* @whiskeysockets/baileys
 ⚙️ *Node.js:* ${process.version}
 🖥️ *Servidor:* ${os.hostname() || 'wispbyte'}
@@ -44,4 +44,4 @@ module.exports = {
         await sock.sendMessage(from, { text: texto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

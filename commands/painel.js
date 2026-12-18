@@ -4,7 +4,7 @@
  * Mostra o link do dashboard (carsaibot.freesrv.com), o estado atual da
  * conexão e como fazer o pareamento pelo navegador (QR no painel).
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const config = require('../configuration');
 const botstate = require('../lib/botstate');
@@ -44,4 +44,4 @@ module.exports = {
         await sock.sendMessage(from, { text: texto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

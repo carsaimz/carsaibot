@@ -7,7 +7,7 @@
  * Se a CoinGecko estiver com limite/indisponível, cai para a API pública
  * da Binance (par USDT) — resposta instantânea e sem chave.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -118,4 +118,4 @@ module.exports = {
         await sock.sendMessage(from, { text: texto + footer() }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

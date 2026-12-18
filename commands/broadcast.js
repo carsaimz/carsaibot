@@ -4,7 +4,7 @@
  * Proteção anti-ban: usa broadcastWithDelay (lib/queue.js) com atraso
  * de 3-4s entre cada grupo, simulando envio humano.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const config = require('../configuration');
 const { broadcastWithDelay } = require('../lib/queue');
@@ -56,4 +56,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

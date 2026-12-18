@@ -8,7 +8,7 @@
  * Uso: !ia <pergunta>
  * Ex.: !ia Explique o que é o e-Mola
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const config = require('../configuration');
 const ai = require('../lib/ai');
@@ -51,4 +51,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

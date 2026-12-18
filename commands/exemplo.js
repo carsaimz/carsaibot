@@ -8,7 +8,7 @@
  * Uso: !exemplo          -> baixa o modelo básico
  *      !exemplo avancado -> baixa modelo com validações extras
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 
@@ -24,7 +24,7 @@ const MODELO_BASICO = `/**
  * Renomeie "meucomando" para o nome do seu comando e edite o resto!
  * Depois envie este arquivo por WhatsApp ao bot ou use !novocmd.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 
@@ -54,7 +54,7 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */
 `;
 
 const MODELO_AVANCADO = `/**
@@ -63,7 +63,7 @@ const MODELO_AVANCADO = `/**
  * Demonstra: resposta a mídia, dono-only, verificação de grupo,
  * downloads de mídia e boas práticas de tratamento de erro.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { footer } = require('../lib/utils');
@@ -124,7 +124,7 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */
 `;
 
 module.exports = {
@@ -152,4 +152,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

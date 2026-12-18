@@ -9,7 +9,7 @@
  *
  * Uso: !dashboard
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const os = require('os');
 const config = require('../configuration');
@@ -99,4 +99,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

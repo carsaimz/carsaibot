@@ -16,7 +16,22 @@ Um bot para WhatsApp robusto, construído com foco em performance, facilidade de
 
 Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
-### 🆕 ATUALIZAÇÃO MAIS RECENTE (logo WhatsApp, sessão auto-limpa, menus centrados, +12 comandos)
+### 🆕 ATUALIZAÇÃO MAIS RECENTE (multi-contas, fé & religião, marca CarsaiBot)
+- ✅ **📱 MULTI-CONTAS (multi-device) de verdade** — o bot agora corre **vários números de WhatsApp no MESMO processo**. A conta principal + contas extra (`database/accounts.json`), cada uma com sessão própria em `lib/sessions/<id>/` (a sessão antiga `lib/session_data` é **migrada automaticamente** — nada de re-escanear QR)
+  - **No chat (só donos):** `!contas` (lista), `!contas add 258840000000` (pede código de pareamento e mostra no chat), `!contas rm <número|id>`, `!contas limpar <número|id>`, `!contas reiniciar <número|id>` — aliases `!conta`, `!numeros`, `!accounts`, `!multiconta`
+  - **No site:** a página **"Números & contas"** (`/contas`, antiga `/conectar` que agora faz 301) mostra um cartão por conta com QR ao vivo, código de pareamento, estado, último erro e ações (pedir código, limpar sessão, reconectar, **remover conta**)
+  - **API:** `GET/POST /api/accounts`, `POST /api/accounts/:id/pairing|wipe|restart`, `DELETE /api/accounts/:id`
+- ✅ **🧹 Sessão auto-limpa TAMBÉM no arranque** — se o bot arranca e a conexão fecha **3 vezes seguidas sem nunca ter aberto** (o famoso erro "foi desconectado" logo ao iniciar), a sessão é considerada inválida e é **limpa automaticamente** — o bot volta sozinho ao pareamento (QR/código), sem o dono apagar ficheiros à mão. As quedas de sessão mortas (`loggedOut` 401, `forbidden` 403, `badSession` 500, `multideviceMismatch` 411) continuam a limpar de imediato — agora **por conta**
+- ✅ **🌙 Comandos de Fé & Religião (categoria nova no `!menu`)**
+  - `!alcorao <sura>:<aya>` — Alcorão em **árabe + português** (tradução El-Hayek, alquran.cloud). Também `!alcorao 2:255-257`, `!alcorao aleatorio`, `!alcorao suras` e sura completa por nome (`!alcorao fatiha`, `!alcorao yasin`…)
+  - `!hadith` — hadiths autênticos do Profeta ﷺ em árabe + português, **colecção curada embutida** (funciona mesmo sem internet); `!hadith <n>` e `!hadith lista`
+  - `!salat [cidade]` — horários de oração (Fajr→Isha) via Aladhan, com 17 cidades embutidas (Maputo, Matola, Beira, Nampula, Meca, Medina…) + geocodificação aberta; `!salat -25.97 32.58` por coordenadas
+  - `!hijri [dd-mm-aaaa]` — calendário islâmico (Hijri) de hoje ou de uma data, com feriados
+  - `!qibla [cidade|coordenadas]` — direção de Meca em graus + ponto cardeal (API + cálculo local de fallback)
+- ✅ **📚 Mais APIs públicas:** `!livro <termo>` (busca de livros na Open Library) e `!universidade <país> [nome]` (base mundial de universidades)
+- ✅ **🏷️ Marca e identidade: é CarsaiBot** — removidas **todas** as menções a "cbot"/"CARS AI BOT" do código, site, README e chaves de ativação (agora `carsaibot-XXXXX`). O `!about` e a página **"Sobre o bot"** explicam a origem do nome: **Carsai = Car (Carimo) + Sai (Saide)**, fundador da Carsai Mozambique
+
+### ATUALIZAÇÃO ANTERIOR (logo WhatsApp, sessão auto-limpa, menus centrados, +12 comandos)
 - ✅ **🎨 Logo nova com o WhatsApp no centro** — `carsaibot.svg` redesenhada com o **glifo oficial do WhatsApp** (balão + telefone em verde) no meio, antena de robô com brilho ciano e anel tecnológico. Exportada para `assets/carsaibot.png` (1024px) e usada **como imagem nos menus do WhatsApp** (`!menu` e `!about`) — o WhatsApp não renderiza SVG, por isso o painel web continua com a SVG e os chats recebem o PNG
 - ✅ **🧹 Sessão auto-limpa na desconexão** — quando o WhatsApp encerra a sessão (`loggedOut` 401, `forbidden` 403, `badSession` 500, `multideviceMismatch` 411) o bot **não termina e não pede limpeza manual**: remove `lib/session_data`, reinicia o socket no mesmo processo e volta a gerar **QR/código de pareamento** (também no painel web), mantendo o dashboard vivo
 - ✅ **📐 Menus redesenhados (caixas abertas + texto centrado)** — novo sistema de estilo em `lib/utils.js` (`caixa`, `caixaMulti`, `centro`, `divisor`): linhas `╭─╮/╰─╯` **abertas no início/fim do texto** (sem `│` que fecham e desalinhavam), texto **centrado com largura visual real** (emojis = 2 colunas) e caixas que **auto-ajustam a largura** para nunca "furarem". Aplicado ao `!menu` (hero + secções), sub-menus por categoria, `!about`, `!creditos`, `!info`, `!projetos`, `!ajuda` e formas de apoio
@@ -25,7 +40,7 @@ Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
 ### ATUALIZAÇÃO ANTERIOR (site refeito do zero, comando !about, sem duplicações)
 - ✅ **🏗️ Site 100% refeito do zero (todas as páginas)** — o painel agora é **renderizado no servidor** (`lib/dashboard-site.js`): cada rota (`/`, `/conectar`, `/comandos`, `/canais`, `/donos`, `/config`, `/logs`, `/sobre`) devolve HTML completo, sem injetar layout no navegador. A duplicação de informação ficou **estruturalmente impossível**: versão só no rodapé, estado só no badge, menu único no DOM. Antigos endereços `*.html` respondem **301** para as rotas novas
-- ✅ **🤖 Novo comando `!about`** (aliases: `!sobre`, `!sobrecbot`, `!capacidades`, `!funcionalidades`, `!oquefaz`) — apresenta o bot em detalhe: quem é, quem desenvolve, tudo o que sabe fazer por categoria (IA, grupos, downloads, canais, utilidades, diversão), anti-ban, painel web, formas de apoio e estado ao vivo. No site, a página **"Sobre o bot"** mostra o mesmo conteúdo em formato web
+- ✅ **🤖 Novo comando `!about`** (aliases: `!sobre`, `!sobreobots`, `!capacidades`, `!funcionalidades`, `!oquefaz`) — apresenta o bot em detalhe: quem é, quem desenvolve, tudo o que sabe fazer por categoria (IA, grupos, downloads, canais, utilidades, diversão), anti-ban, painel web, formas de apoio e estado ao vivo. No site, a página **"Sobre o bot"** mostra o mesmo conteúdo em formato web
 - ✅ **🎨 Logo `carsaibot.svg` refeita** — silhueta mais limpa e legível (balão + visor do robô + indicador online), usada na sidebar, login, favicon e rodapé
 - ✅ **🩹 `!youtube` corrigido** — o comando se chamava `yt` com alias `yt` duplicado e o exemplo `!youtube` nem estava registado; agora `youtube` é alias válido
 - ✅ **🔍 `scripts/verificar-aliases.js`** — deteta conflitos de nomes/aliases entre comandos (o loader sobrescreve em silêncio)
@@ -407,7 +422,7 @@ Render, Railway etc.):
 | `OWNER_NUMBERS` | Donos do bot (separados por vírgula) | `258847545020,258874512581` |
 | `BOT_PREFIX` | Prefixo dos comandos | `!` |
 | `BOT_NAME` | Nome exibido do bot | `CarsaiBot` |
-| `ACTIVATION_KEY` | Chave de ativação | `cbot-12345` |
+| `ACTIVATION_KEY` | Chave de ativação | `carsaibot-12345` |
 | `AUTO_STICKER` | Auto-sticker ativo | `true` |
 | `ANTILINK` | Anti-link ativo por padrão | `true` |
 | `OPENWEATHER_KEY` | Chave OpenWeatherMap | `abc123` |

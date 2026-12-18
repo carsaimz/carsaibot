@@ -6,7 +6,7 @@
  *   !logs 50       -> últimos 50 eventos
  *   !logs erro     -> só erros/warnings
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const stats = require('../lib/stats');
 const owners = require('../lib/owners');
@@ -67,4 +67,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

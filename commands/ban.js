@@ -39,4 +39,4 @@ await sock.sendMessage(fromJid, { text: "✅ Membro removido com sucesso. 🫡" 
 await sock.sendMessage(fromJid, { text: "❌ Erro ao remover membro." });
 }
 }};
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

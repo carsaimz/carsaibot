@@ -5,7 +5,7 @@
  * Se o utilizador encaminhar uma postagem de um Canal e responder com !id,
  * o JID do canal também aparece (forwardedNewsletterMessageInfo).
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 
@@ -48,4 +48,4 @@ module.exports = {
         await sock.sendMessage(from, { text: texto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

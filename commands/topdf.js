@@ -6,7 +6,7 @@
  *
  * Uso: !topdf (respondendo a uma imagem)
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { footer } = require('../lib/utils');
@@ -130,4 +130,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

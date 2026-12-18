@@ -15,7 +15,7 @@
  *
  * 💡 Alternativas para descobrir o JID: !id ou !canalid <link>
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 const owners = require('../lib/owners');
@@ -196,4 +196,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

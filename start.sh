@@ -1,5 +1,5 @@
 #!/bin/bash
-# start.sh - Inicializador do CarsaiBot (cbot)
+# start.sh - Inicializador do CarsaiBot
 # Uso: sh start.sh   |   npm start
 
 cd "$(dirname "$0")" || exit 1

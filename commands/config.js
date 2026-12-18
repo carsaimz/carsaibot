@@ -23,7 +23,7 @@
  * As alterações ficam guardadas em database/config.json e são reaplicadas
  * automaticamente a cada arranque do bot.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 const owners = require('../lib/owners');
@@ -246,4 +246,4 @@ module.exports = {
         return sock.sendMessage(from, { text: texto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

@@ -6,7 +6,7 @@
  *
  * Uso: !deletarcmd <nome>
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const fs = require('fs');
 const path = require('path');
@@ -77,4 +77,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

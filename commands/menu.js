@@ -96,6 +96,9 @@ function formatCategory(category) {
         'interacao': { title: '💬 Interação', emoji: '💬' },
         'dev': { title: '🧑‍💻 Desenvolvedor', emoji: '🧑‍💻' },
         'dono': { title: '👑 Comandos do Dono', emoji: '👑' },
+        'religiao': { title: '🌙 Fé & Religião', emoji: '🌙' },
+        'religião': { title: '🌙 Fé & Religião', emoji: '🌙' },
+        'fe': { title: '🌙 Fé & Religião', emoji: '🌙' },
         'geral': { title: '📌 Geral', emoji: '📌' },
         'nsfw': { title: '🔞 NSFW', emoji: '🔞' }
     };

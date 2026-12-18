@@ -25,4 +25,4 @@ if (fs.existsSync(sessionPath)) {
 }
 
 console.log(chalk.gray('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n'));
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

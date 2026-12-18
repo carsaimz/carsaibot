@@ -11,7 +11,7 @@
  *
  * Depois basta: !canais add <JID>   (ou !canais add <link> — aceita link!)
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 
@@ -102,4 +102,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

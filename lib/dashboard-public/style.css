@@ -595,4 +595,8 @@ code {
     * { transition: none !important; }
 }
 
-/* CarsaiBot — cbot — CarsaiDev */
+/* CarsaiBot — CarsaiDev */
+
+/* ===== Cartões de contas (multi-device) ===== */
+.cb-qr-img { width: 100%; max-width: 280px; border-radius: 12px; border: 1px solid var(--border); }
+.cb-btns-wrap { display: flex; flex-wrap: wrap; gap: .5rem; }

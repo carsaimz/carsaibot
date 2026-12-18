@@ -1,18 +1,25 @@
 /**
- * index.js - Ponto de entrada do CarsaiBot (cbot)
+ * index.js - Ponto de entrada do CarsaiBot (multi-conta)
  *
- * Fluxo: validacao de configuracao -> conexao WhatsApp -> carga de comandos
- * -> registro de handlers -> reconexao automatica com backoff em caso de queda.
+ * Fluxo: validação de configuração -> conexão WhatsApp (uma conta ou
+ * VÁRIAS em multi-device) -> carga de comandos -> registro de handlers
+ * -> reconexão automática com backoff + AUTO-LIMPEZA de sessão.
  *
- * Melhorias desta versao (0.1.0):
- * - Reconexao centralizada: todas as quedas recriam o socket e reanexam
- *   todos os comandos (antes, os handlers ficavam presos no socket antigo).
- * - Backoff exponencial entre tentativas, semmartelar o servidor do WhatsApp.
- * - Encerramento gracioso (SIGINT/SIGTERM) sem tentar reconectar depois.
- * - Banco de grupos salvo de forma atomica (sem arquivos corrompidos).
- * - Filtro de mensagens de status/protocolo e protecao contra "!" sem comando.
+ * Novidades (0.1.0):
+ * - MULTI-CONTA: a conta principal + contas extra (!contas add <número>
+ *   no chat, ou no painel web). Cada número tem sessão, socket e fila
+ *   anti-ban próprios; tudo corre no mesmo processo.
+ * - AUTO-LIMPEZA DE SESSÃO EM QUALQUER QUEDA INICIAL: se o bot arranca e
+ *   a conexão fecha N vezes seguidas sem nunca ter aberto (ex: erro de
+ *   "foi desconectado" logo no arranque), a sessão é limpa
+ *   automaticamente e o bot volta ao pareamento (QR/código), sem o dono
+ *   precisar apagar ficheiros à mão.
+ * - Sessões mortas (loggedOut/forbidden/badSession/multideviceMismatch)
+ *   continuam a ser limpas de imediato, agora por CONTA.
+ * - Reconexão centralizada: todas as quedas recriam o socket e reanexam
+ *   todos os comandos; backoff exponencial; encerramento gracioso.
  */
-const startSocket = require('./connection');
+const { startSocket } = require('./connection');
 const { showBanner, colors, footer } = require('./lib/utils');
 const { validateSession } = require('./lib/system');
 const { wrapWithSendQueue } = require('./lib/queue');
@@ -24,10 +31,17 @@ const config = require('./configuration');
 const owners = require('./lib/owners');
 const channels = require('./lib/channels');
 const runtimeConfig = require('./lib/runtimeconfig');
+const accounts = require('./lib/accounts');
+const botstate = require('./lib/botstate');
 const { Boom } = require('@hapi/boom');
 const { DisconnectReason } = require('@whiskeysockets/baileys');
 const fs = require('fs');
 const path = require('path');
+
+// Quantas tentativas falhadas SEM NUNCA ter aberto a conexão disparam a
+// limpeza automática da sessão no arranque (erro de "foi desconectado"
+// logo no início = sessão stale/corrompida => novo pareamento).
+const MAX_FALHAS_ARRANQUE = 3;
 
 // ===================== BANCO DE DADOS DE GRUPOS =====================
 const dbPath = path.join(__dirname, 'database', 'groups.json');
@@ -42,7 +56,7 @@ function readDB() {
     }
 }
 
-// Grava em arquivo temporario e renomeia: se o processo cair no meio da
+// Grava em arquivo temporário e renomeia: se o processo cair no meio da
 // escrita, o JSON nunca fica corrompido pela metade.
 function saveDB(data) {
     try {
@@ -107,14 +121,39 @@ function loadCommands() {
 // ===================== ESTADO GLOBAL =====================
 const state = {
     commands: new Map(),
-    sock: null,
+    sock: null, // socket da conta PRINCIPAL (compatibilidade)
     shuttingDown: false,
-    reconnectAttempts: 0,
-    reconnectTimer: null,
-    isReconnecting: false,
 };
 
+// Runtime de CADA conta: id -> { sock, reconnectAttempts, reconnectTimer,
+// isReconnecting, shuttingDownLocal }
+const contasRuntime = new Map();
+
 const MAX_BACKOFF_MS = 5 * 60 * 1000; // 5 minutos entre tentativas
+
+function runtimeConta(id) {
+    const chave = String(id || 'main');
+    if (!contasRuntime.has(chave)) {
+        contasRuntime.set(chave, {
+            id: chave,
+            sock: null,
+            reconnectAttempts: 0,
+            reconnectTimer: null,
+            isReconnecting: false,
+            shuttingDownLocal: false,
+        });
+    }
+    return contasRuntime.get(chave);
+}
+
+function soltarRuntime(id) {
+    const chave = String(id || '');
+    const rt = contasRuntime.get(chave);
+    if (rt) {
+        if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer);
+        contasRuntime.delete(chave);
+    }
+}
 
 // ===================== ANTI-SPAM / ANTI-BAN =====================
 // Cooldown por usuário: impede que uma pessoa dispare comandos em rajada
@@ -199,72 +238,99 @@ function validateConfig() {
     return problemas.length === 0;
 }
 
-// ===================== RECONEXAO =====================
-function scheduleReconnect(motivo) {
-    if (state.shuttingDown || state.isReconnecting) return;
+// ===================== RECONEXÃO (por conta) =====================
+function scheduleReconnectConta(id, motivo) {
+    if (state.shuttingDown) return;
+    const rt = runtimeConta(id);
+    const accountState = botstate.getAccountState(id);
+    if (rt.isReconnecting) return;
 
-    state.isReconnecting = true;
-    state.reconnectAttempts += 1;
-    const delay = Math.min(5000 * Math.pow(2, state.reconnectAttempts - 1), MAX_BACKOFF_MS);
+    rt.isReconnecting = true;
+    rt.reconnectAttempts += 1;
+    const delay = Math.min(5000 * Math.pow(2, rt.reconnectAttempts - 1), MAX_BACKOFF_MS);
 
-    console.log(colors.warning(`[CONEXAO] ${motivo}. Reconectando em ${Math.round(delay / 1000)}s (tentativa ${state.reconnectAttempts})...`));
+    const prefixo = id === 'main' ? '' : `[${id}] `;
+    console.log(colors.warning(`[CONEXAO] ${prefixo}${motivo}. Reconectando em ${Math.round(delay / 1000)}s (tentativa ${rt.reconnectAttempts})...`));
 
-    state.reconnectTimer = setTimeout(() => {
-        state.isReconnecting = false;
-        startBot();
+    // ===== AUTO-LIMPEZA NO ARRANQUE =====
+    // Se a conta ainda NUNCA chegou a abrir a conexão e falhou várias
+    // vezes seguidas, a sessão em disco está stale/corrompida — limpa
+    // automaticamente e volta ao pareamento (o erro "foi desconectado"
+    // logo no arranque já não pede limpeza manual).
+    if (accountState && !accountState.conectouUmaVez && rt.reconnectAttempts >= MAX_FALHAS_ARRANQUE) {
+        console.log(colors.warning(`[CONEXAO] ${prefixo}${rt.reconnectAttempts} tentativas sem conectar — sessão parece inválida.`));
+        return reiniciarComSessaoNova(id, `${MAX_FALHAS_ARRANQUE} tentativas de arranque falhadas sem conectar (sessão inválida)`);
+    }
+
+    rt.reconnectTimer = setTimeout(() => {
+        rt.isReconnecting = false;
+        iniciarConta(id).catch((e) => scheduleReconnectConta(id, `Falha ao reconectar: ${e.message}`));
     }, delay);
 }
 
 // ===================== SESSÃO AUTO-LIMPA NA DESCONEXÃO =====================
-// Quando o WhatsApp encerra a sessão (logout, banimento, sessão inválida),
-// o bot NÃO termina: remove a sessão local, reinicia o socket no MESMO
-// processo e volta a exibir QR/código de pareamento (também no painel web).
+// Quando o WhatsApp encerra a sessão de uma conta (logout, banimento,
+// sessão inválida) OU o arranque falha repetidamente, a sessão dessa
+// conta é removida do disco e o socket recomeça exibindo QR/código de
+// pareamento (também no painel web). O bot NUNCA termina.
 // Codigos que exigem novo pareamento (Baileys DisconnectReason):
 //   loggedOut 401 | forbidden 403 | badSession 500 | multideviceMismatch 411
-function limparSessaoNoDisco() {
-    const sessionDir = path.join(__dirname, 'lib', 'session_data');
+function limparSessaoNoDisco(id = 'main') {
+    const sessionDir = accounts.sessaoPath(id);
     try {
         fs.rmSync(sessionDir, { recursive: true, force: true });
+        // Compat: se era a principal, limpa também a pasta antiga se existir
+        if (id === 'main' && fs.existsSync(accounts.SESSAO_LEGACY)) {
+            try { fs.rmSync(accounts.SESSAO_LEGACY, { recursive: true, force: true }); } catch (_) { /* */ }
+        }
         return true;
     } catch (e) {
-        console.log(colors.error(`[CONEXAO] Falha ao limpar a sessão: ${e.message}`));
+        console.log(colors.error(`[CONEXAO] Falha ao limpar a sessão ${sessionDir}: ${e.message}`));
         return false;
     }
 }
 
-function reiniciarComSessaoNova(motivo) {
-    if (state.shuttingDown || state.isReconnecting) return;
+function reiniciarComSessaoNova(id, motivo) {
+    const rt = runtimeConta(id);
+    const accountState = botstate.getAccountState(id);
+    if (state.shuttingDown || rt.shuttingDownLocal) return;
+    if (accountState) accountState.conectouUmaVez = false;
 
-    const limpa = limparSessaoNoDisco();
-    console.log(colors.error(`[CONEXAO] ${motivo}`));
+    rt.shuttingDownLocal = true;
+    rt.isReconnecting = false;
+    if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
+
+    const limpa = limparSessaoNoDisco(id);
+    const prefixo = id === 'main' ? '' : `[${id}] `;
+    console.log(colors.error(`[CONEXAO] ${prefixo}${motivo}`));
     console.log(colors.warning(
         limpa
-            ? '[CONEXAO] Sessão limpa AUTOMATICAMENTE. Gerando novo pareamento (QR/código no painel web)...'
-            : '[CONEXAO] Vou tentar reconectar mesmo assim...'
+            ? `[CONEXAO] ${prefixo}Sessão limpa AUTOMATICAMENTE. Gerando novo pareamento (QR/código no painel web)...`
+            : `[CONEXAO] ${prefixo}Vou tentar reconectar mesmo assim...`
     ));
-    stats.pushLog('warning', `Sessão deslogada pelo WhatsApp — sessão limpa automaticamente (${motivo})`);
+    stats.pushLog('warning', `${prefixo}Sessão limpa automaticamente (${motivo})`);
 
     // Fecha o socket antigo e sobe um novo dentro do mesmo processo:
     // o painel web continua no ar com o QR novo pronto para parear.
-    state.shuttingDown = true;
-    try { if (state.sock) state.sock.end(new Error(motivo)); } catch (_) { /* já fechado */ }
-    if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
-    try { require('./lib/botstate').setStatus('reconectando'); } catch (_) { /* */ }
+    try { if (rt.sock) rt.sock.end(new Error(motivo)); } catch (_) { /* já fechado */ }
 
     setTimeout(() => {
-        state.shuttingDown = false;
-        state.isReconnecting = false;
-        state.reconnectAttempts = 0;
-        startBot().catch((e) => scheduleReconnect(`Falha após limpar sessão: ${e.message}`));
+        rt.shuttingDownLocal = false;
+        rt.isReconnecting = false;
+        rt.reconnectAttempts = 0;
+        iniciarConta(id).catch((e) => scheduleReconnectConta(id, `Falha após limpar sessão: ${e.message}`));
     }, 2000);
 }
 
-function onConnectionUpdate(sock, update) {
+function onConnectionUpdate(id, sock, update) {
     const { connection, lastDisconnect } = update;
+    const rt = runtimeConta(id);
 
     if (connection === 'open') {
-        state.reconnectAttempts = 0;
-        console.log(colors.success('[CONEXAO] Bot conectado com sucesso! - CarsaiBot'));
+        rt.reconnectAttempts = 0;
+        const accountState = botstate.getAccountState(id);
+        if (accountState) accountState.conectouUmaVez = true;
+        console.log(colors.success(`[CONEXAO] ${id === 'main' ? 'Bot' : `Conta ${id}`} conectado com sucesso! - CarsaiBot`));
     }
 
     if (connection === 'close') {
@@ -276,6 +342,7 @@ function onConnectionUpdate(sock, update) {
             console.log(colors.info('[CONEXAO] Encerramento solicitado. Nao vamos reconectar.'));
             return;
         }
+        if (rt.shuttingDownLocal) return;
 
         // Sessões mortas: WhatsApp deslogou / sessão corrompida / conta banida.
         // Limpa a sessão automaticamente e volta para o pareamento — sem
@@ -287,16 +354,16 @@ function onConnectionUpdate(sock, update) {
             errorCode === DisconnectReason.multideviceMismatch
         ) {
             const nome = DisconnectReason[errorCode] || String(errorCode);
-            reiniciarComSessaoNova(`Sessão encerrada pelo WhatsApp (${nome}, código ${errorCode})`);
+            reiniciarComSessaoNova(id, `Sessão encerrada pelo WhatsApp (${nome}, código ${errorCode})`);
             return;
         }
 
         if (errorCode === DisconnectReason.connectionReplaced) {
-            scheduleReconnect('Sessao substituida por outra conexao aberta com a mesma conta');
+            scheduleReconnectConta(id, 'Sessao substituida por outra conexao aberta com a mesma conta');
             return;
         }
 
-        scheduleReconnect(`Conexao fechada (codigo ${errorCode ?? 'desconhecido'})`);
+        scheduleReconnectConta(id, `Conexao fechada (codigo ${errorCode ?? 'desconhecido'})`);
     }
 }
 
@@ -322,7 +389,7 @@ function extractText(msg) {
 
 // (isBotAdmin antigo removido: substituido por isBotGroupAdmin com cache)
 
-function registerMessageHandlers(sock) {
+function registerMessageHandlers(sock, idConta) {
     // ---- Comandos, antilink e auto-sticker ----
     sock.ev.on('messages.upsert', async (m) => {
         try {
@@ -359,7 +426,8 @@ function registerMessageHandlers(sock) {
             const text = extractText(msg);
             if (!text) return;
 
-            console.log(colors.info(`[MSG] ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
+            const etiquetaConta = idConta === 'main' ? '' : `[${idConta}] `;
+            console.log(colors.info(`[MSG]${etiquetaConta} ${userName}: ${text.substring(0, 50)}${text.length > 50 ? '...' : ''}`));
 
             // ===== CANAIS (newsletter): o bot só age nos canais REGISTADOS
             // pelo dono (database/canais.json) — não lê todos os canais.
@@ -466,7 +534,7 @@ function registerMessageHandlers(sock) {
                     return;
                 }
 
-                console.log(colors.info(`[CMD] ${commandName} por ${userName}`));
+                console.log(colors.info(`[CMD]${etiquetaConta} ${commandName} por ${userName}`));
                 stats.incCmd(commandName);
                 stats.pushLog('info', `[CMD] !${commandName} por ${userName} em ${isGroup ? 'grupo' : isChannel ? 'canal' : 'privado'}`);
 
@@ -478,10 +546,13 @@ function registerMessageHandlers(sock) {
 
                 if (command) {
                     try {
-                        await command.executar(sock, msg, args, { readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache, owners, channels });
-                        console.log(colors.success(`[CMD] ${commandName} executado com sucesso`));
+                        await command.executar(sock, msg, args, {
+                            readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache, owners, channels,
+                            contas: contasAPI, contaId: idConta,
+                        });
+                        console.log(colors.success(`[CMD]${etiquetaConta} ${commandName} executado com sucesso`));
                     } catch (error) {
-                        console.log(colors.error(`[CMD] Erro ao executar ${commandName}: ${error.message}`));
+                        console.log(colors.error(`[CMD]${etiquetaConta} Erro ao executar ${commandName}: ${error.message}`));
                         if (error.stack) console.log(error.stack);
                         stats.incError();
                         stats.pushLog('error', `!${commandName} falhou: ${error.message}`);
@@ -493,7 +564,7 @@ function registerMessageHandlers(sock) {
                         }).catch(() => {});
                     }
                 } else {
-                    console.log(colors.warning(`[CMD] Comando desconhecido: ${commandName}`));
+                    console.log(colors.warning(`[CMD]${etiquetaConta} Comando desconhecido: ${commandName}`));
 
                     // Sugere comando similar
                     const availableCommands = Array.from(state.commands.keys());
@@ -574,6 +645,174 @@ function registerMessageHandlers(sock) {
     });
 }
 
+// ===================== MULTI-CONTA =====================
+// API entregue aos comandos (!contas) e ao painel web
+const contasAPI = {
+    /** Lista todas as contas: registadas em disco + estado runtime. */
+    listar() {
+        const registadas = accounts.listar();
+        const estados = botstate.listarEstados();
+        const porId = new Map(estados.map(e => [e.id, e]));
+        const principal = porId.get('main');
+        const linhas = [{
+            id: 'main',
+            numero: principal?.numero || principal?.user?.id?.split(':')[0] || '',
+            label: 'Principal',
+            status: principal?.status || 'iniciando',
+            conectado: (principal?.status === 'conectado'),
+            usuario: principal?.user?.id?.split(':')[0] || null,
+            pareando: principal?.pairingCode || null,
+        }];
+        for (const c of registadas) {
+            const est = porId.get(c.id);
+            linhas.push({
+                id: c.id,
+                numero: est?.numero || c.numero,
+                label: c.label || '',
+                status: est?.status || 'parada',
+                conectado: (est?.status === 'conectado'),
+                usuario: est?.user?.id?.split(':')[0] || null,
+                pareando: est?.pairingCode || null,
+            });
+        }
+        return linhas;
+    },
+
+    /** Adiciona uma conta nova (número) e inicia o pareamento. */
+    async adicionar(numero, addedBy = '') {
+        const r = accounts.adicionar(numero, '', addedBy);
+        if (!r.ok) return r;
+        // Inicia a conta nova: socket + código de pareamento para esse número
+        const resultado = await iniciarConta(r.conta.id, { numeroParear: r.conta.numero });
+        const accountState = botstate.getAccountState(r.conta.id);
+        // O código chega ~3s depois (pedido automático); o comando responde
+        // com o estado atual — o painel também mostra QR da conta nova.
+        await new Promise(res => setTimeout(res, 6000));
+        return {
+            ok: true,
+            conta: r.conta,
+            codigo: accountState?.pairingCode || null,
+            erro: accountState?.pairingError || null,
+            resultado,
+        };
+    },
+
+    /** Remove uma conta extra (não pode remover a principal). */
+    remover(idOuNumero) {
+        if (String(idOuNumero).toLowerCase() === 'main') {
+            return { ok: false, motivo: 'A conta principal não pode ser removida. Use !contas limpar main para refazer o pareamento.' };
+        }
+        const conta = accounts.obter(idOuNumero);
+        if (!conta) return { ok: false, motivo: 'Conta não encontrada (só contas extra podem ser removidas aqui).' };
+        const r = accounts.remover(conta.id);
+        if (r.ok) {
+            pararConta(conta.id);
+            botstate.dropAccountState(conta.id);
+            soltarRuntime(conta.id);
+        }
+        return r;
+    },
+
+    /** Limpa a sessão de uma conta e reinicia o pareamento dela. */
+    limparSessao(idOuNumero) {
+        const id = String(idOuNumero || 'main').toLowerCase() === 'main'
+            ? 'main'
+            : (accounts.obter(idOuNumero)?.id || null);
+        if (!id) return { ok: false, motivo: 'Conta não encontrada.' };
+        const rt = runtimeConta(id);
+        rt.shuttingDownLocal = true;
+        rt.isReconnecting = false;
+        if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
+        const accountState = botstate.getAccountState(id);
+        if (accountState) accountState.conectouUmaVez = false;
+        try { if (rt.sock) rt.sock.end(new Error('Sessão limpa (pedido do dono)')); } catch (_) { /* */ }
+        const limpa = limparSessaoNoDisco(id);
+        stats.pushLog('warning', `Sessão da conta ${id} limpa pelo dono — novo pareamento`);
+        setTimeout(() => {
+            rt.shuttingDownLocal = false;
+            rt.reconnectAttempts = 0;
+            iniciarConta(id).catch(() => {});
+        }, 1500);
+        return { ok: limpa };
+    },
+
+    /** Reconecta uma conta sem limpar a sessão. */
+    reiniciar(idOuNumero) {
+        const id = String(idOuNumero || 'main').toLowerCase() === 'main'
+            ? 'main'
+            : (accounts.obter(idOuNumero)?.id || null);
+        if (!id) return { ok: false, motivo: 'Conta não encontrada.' };
+        const rt = runtimeConta(id);
+        rt.shuttingDownLocal = true;
+        try { if (rt.sock) rt.sock.end(new Error('Reinício da conta pedido pelo dono')); } catch (_) { /* */ }
+        setTimeout(() => {
+            rt.shuttingDownLocal = false;
+            rt.reconnectAttempts = 0;
+            iniciarConta(id).catch(() => {});
+        }, 1500);
+        return { ok: true };
+    },
+};
+
+// Preenche o driver runtime do lib/accounts.js (painel web usa isto)
+accounts.setDriver({
+    iniciar: async (conta) => iniciarConta(conta.id, { numeroParear: conta.numero }),
+    parar: (id) => pararConta(id),
+    limparSessao: (id) => contasAPI.limparSessao(id),
+});
+
+/**
+ * Inicia UMA conta: socket Baileys próprio + fila anti-ban + handlers.
+ * O ID 'main' é a conta principal (compatível com instalações antigas).
+ */
+async function iniciarConta(id = 'main', { numeroParear = '' } = {}) {
+    const chave = String(id || 'main');
+    const numeroRegistado = chave === 'main' ? '' : (accounts.obter(chave)?.numero || '');
+    const sessionPath = accounts.sessaoPath(chave);
+    const accountState = botstate.ensureAccountState(chave, numeroRegistado);
+    const rt = runtimeConta(chave);
+
+    console.log(colors.info(`[CONTA] Iniciando conta ${chave}${numeroParear ? ` (pareamento de ${numeroParear})` : ''}...`));
+
+    const rawSock = await startSocket({
+        sessionPath,
+        accountState,
+        numeroParear: numeroParear || numeroRegistado,
+    });
+
+    // Envolve o socket com a fila anti-ban: TODAS as mensagens enviadas
+    // por qualquer comando passam a ter atraso entre si (protecao contra
+    // banimento e spam). Ver lib/queue.js
+    const sock = wrapWithSendQueue(rawSock);
+    rt.sock = sock;
+    if (chave === 'main') state.sock = sock;
+    accountState.conectouUmaVez = !!accountState.conectouUmaVez;
+
+    // Recarrega os comandos a cada boot/reconexão para pegar alterações no disco
+    if (!state.commands || state.commands.size === 0) state.commands = loadCommands();
+
+    sock.ev.on('connection.update', (update) => onConnectionUpdate(chave, sock, update));
+    registerMessageHandlers(sock, chave);
+
+    stats.pushLog('info', `Conta ${chave} iniciada${numeroParear ? ` — pareando ${numeroParear}` : ''}`);
+    return sock;
+}
+
+/** Para uma conta (sem remover do disco). */
+function pararConta(id = 'main') {
+    const chave = String(id || 'main');
+    const rt = contasRuntime.get(chave);
+    if (rt) {
+        rt.shuttingDownLocal = true;
+        if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer);
+        try { if (rt.sock) rt.sock.end(new Error('Conta encerrada')); } catch (_) { /* */ }
+        contasRuntime.delete(chave);
+    }
+    const accountState = botstate.getAccountState(chave);
+    if (accountState) botstate.setStatus('encerrando', {}, accountState);
+    stats.pushLog('info', `Conta ${chave} encerrada`);
+}
+
 // ===================== CONTROLE OPERACIONAL (painel web) =====================
 // Reinício e limpeza de sessão DENTRO do mesmo processo — funciona igual
 // na hospedagem, no PC e no Termux (não depende da plataforma reiniciar).
@@ -581,100 +820,22 @@ function registrarBotctl() {
     botctl.register('restart', () => {
         console.log(colors.info('[CONTROLE] Reiniciando a conexão do bot (pedido pelo painel)...'));
         state.shuttingDown = true; // bloqueia reconexão automática durante a troca
-        try { if (state.sock) state.sock.end(new Error('Reinício solicitado pelo painel')); } catch (_) { /* já fechado */ }
-        if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
-        try { require('./lib/botstate').setStatus('conectando'); } catch (_) { /* */ }
+        for (const [id] of contasRuntime) {
+            const rt = runtimeConta(id);
+            try { if (rt.sock) rt.sock.end(new Error('Reinício solicitado pelo painel')); } catch (_) { /* já fechado */ }
+        }
+        if (contasRuntime.size === 0) { /* nenhuma conta no ar */ }
         setTimeout(() => {
             state.shuttingDown = false;
-            state.isReconnecting = false;
-            state.reconnectAttempts = 0;
-            startBot().catch((e) => scheduleReconnect(`Falha ao reiniciar: ${e.message}`));
+            iniciarConta('main').catch((e) => scheduleReconnectConta('main', `Falha ao reiniciar: ${e.message}`));
+            // Reinicia as contas extra com um intervalo para não martelar
+            const extras = accounts.listar();
+            extras.forEach((c, i) => setTimeout(() => iniciarConta(c.id).catch(() => {}), 2000 * (i + 1)));
         }, 1500);
         return { ok: true };
     });
 
-    botctl.register('wipeSession', () => {
-        const sessionDir = path.join(__dirname, 'lib', 'session_data');
-        try {
-            fs.rmSync(sessionDir, { recursive: true, force: true });
-            console.log(colors.warning('[CONTROLE] Sessão removida (lib/session_data) — novo pareamento necessário'));
-        } catch (e) {
-            console.log(colors.error(`[CONTROLE] Falha ao remover a sessão: ${e.message}`));
-            return { ok: false, motivo: e.message };
-        }
-        state.shuttingDown = true;
-        try { if (state.sock) state.sock.end(new Error('Sessão limpa pelo painel')); } catch (_) { /* já fechado */ }
-        if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
-        try { require('./lib/botstate').setStatus('iniciando'); } catch (_) { /* */ }
-        stats.pushLog('warning', 'Sessão limpa pelo painel — escaneie o novo QR ou use o código de pareamento');
-        setTimeout(() => {
-            state.shuttingDown = false;
-            state.isReconnecting = false;
-            state.reconnectAttempts = 0;
-            startBot().catch((e) => scheduleReconnect(`Falha ao reiniciar: ${e.message}`));
-        }, 1500);
-        return { ok: true };
-    });
-}
-
-// ===================== BOOT =====================
-async function startBot() {
-    const rawSock = await startSocket();
-
-    // Envolve o socket com a fila anti-ban: TODAS as mensagens enviadas
-    // por qualquer comando passam a ter atraso entre si (protecao contra
-    // banimento e spam). Ver lib/queue.js
-    const sock = wrapWithSendQueue(rawSock);
-    state.sock = sock;
-
-    // Recarrega os comandos a cada boot/reconexao para pegar alteracoes no disco
-    state.commands = loadCommands();
-
-    // ===== Provedores de dados do painel web (dashboard + analytics) =====
-    stats.setGroupsProvider(async () => {
-        const s = state.sock;
-        if (!s) return [];
-        const out = [];
-        for (const [jid, cached] of adminCache.entries()) {
-            const metadata = await s.groupMetadata(jid).catch(() => null);
-            out.push({
-                jid,
-                nome: metadata?.subject || jid,
-                membros: metadata?.participants?.length ?? null,
-                botAdmin: !!cached.isAdmin,
-            });
-        }
-        return out;
-    });
-    stats.setCommandsProvider(() => {
-        const seen = new Set();
-        const out = [];
-        for (const [, cmd] of state.commands) {
-            if (seen.has(cmd.nome)) continue;
-            seen.add(cmd.nome);
-            out.push({
-                nome: cmd.nome,
-                descricao: cmd.descricao || '',
-                categoria: cmd.categoria || 'geral',
-                aliases: Array.isArray(cmd.aliases) ? cmd.aliases : [],
-            });
-        }
-        return out;
-    });
-
-    sock.ev.on('connection.update', (update) => onConnectionUpdate(sock, update));
-    registerMessageHandlers(sock);
-
-    console.log(colors.success(`\n${config.botName} v${config.versao} iniciado!`));
-    console.log(colors.info(`Prefixo: ${config.prefix}`));
-    console.log(colors.info(`Comandos carregados: ${state.commands.size}`));
-    console.log(colors.info(`Fuso horario: ${config.timezone}`));
-    if (config.dashboard.enabled) {
-        console.log(colors.info(`Painel web: ${config.dashboard.publicUrl} (porta ${config.dashboard.port})`));
-        console.log(colors.info(`Atraso anti-ban: ${(config.messageDelay / 1000).toFixed(1)}-${((config.messageDelay + config.messageJitter) / 1000).toFixed(1)}s com "Digitando..."\n`));
-    }
-
-    return sock;
+    botctl.register('wipeSession', () => contasAPI.limparSessao('main'));
 }
 
 // ===================== ENCERRAMENTO GRACIOSO =====================
@@ -682,16 +843,15 @@ function gracefulShutdown(signal) {
     if (state.shuttingDown) return;
     state.shuttingDown = true;
 
-    try { require('./lib/botstate').setStatus('encerrando'); } catch (_) {}
+    try { botstate.setStatus('encerrando'); } catch (_) {}
     stats.persist();
 
     console.log(colors.info(`\n[SAIDA] Recebido ${signal}. Encerrando o bot com seguranca...`));
 
-    if (state.reconnectTimer) clearTimeout(state.reconnectTimer);
-
-    try {
-        if (state.sock) state.sock.end(new Error('Encerramento manual'));
-    } catch (_) { /* socket pode ja estar fechado */ }
+    for (const rt of contasRuntime.values()) {
+        if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer);
+        try { if (rt.sock) rt.sock.end(new Error('Encerramento manual')); } catch (_) { /* socket pode ja estar fechado */ }
+    }
 
     setTimeout(() => process.exit(0), 500);
 }
@@ -736,6 +896,9 @@ async function main() {
         console.log(colors.warning('[CONFIG] Corrija os problemas acima para um funcionamento completo. Iniciando mesmo assim...\n'));
     }
 
+    // Migra a sessão antiga (lib/session_data) para lib/sessions/main
+    accounts.migrarSessaoAntiga();
+
     // ===== PAINEL WEB: inicia ANTES da conexão do WhatsApp =====
     // Assim a plataforma (freesrv/wispbyte) vê a porta aberta de imediato
     // (evita restart em loop por health check) e o QR fica disponível no
@@ -748,15 +911,40 @@ async function main() {
         }
     }
 
+    // ===== CONTA PRINCIPAL =====
     try {
-        await startBot();
+        await iniciarConta('main');
     } catch (err) {
-        console.log(colors.error(`[ERRO FATAL] Falha ao iniciar: ${err.message}`));
+        console.log(colors.error(`[ERRO FATAL] Falha ao iniciar a conta principal: ${err.message}`));
         if (err.stack) console.log(err.stack);
-        scheduleReconnect('Falha na inicializacao do socket');
+        scheduleReconnectConta('main', 'Falha na inicializacao do socket');
+    }
+
+    // ===== CONTAS EXTRA (multi-device) =====
+    // Cada conta extra arranca com um pequeno atraso para não martelar o
+    // servidor do WhatsApp (anti-ban também no arranque).
+    const extras = accounts.listar();
+    if (extras.length) {
+        console.log(colors.info(`[CONTA] ${extras.length} conta(s) extra(s) registada(s) — iniciando em sequência...`));
+        extras.forEach((c, i) => {
+            setTimeout(() => {
+                iniciarConta(c.id).catch((e) => scheduleReconnectConta(c.id, `Falha ao iniciar: ${e.message}`));
+            }, 4000 * (i + 1));
+        });
+    }
+
+    const totais = 1 + extras.length;
+    console.log(colors.success(`\n${config.botName} v${config.versao} iniciado!`));
+    console.log(colors.info(`Contas WhatsApp: ${totais} (principal${extras.length ? ` + ${extras.length} extra(s)` : ''}) — multi-device`));
+    console.log(colors.info(`Prefixo: ${config.prefix}`));
+    console.log(colors.info(`Comandos carregados: ${state.commands.size}`));
+    console.log(colors.info(`Fuso horario: ${config.timezone}`));
+    if (config.dashboard.enabled) {
+        console.log(colors.info(`Painel web: ${config.dashboard.publicUrl} (porta ${config.dashboard.port})`));
+        console.log(colors.info(`Atraso anti-ban: ${(config.messageDelay / 1000).toFixed(1)}-${((config.messageDelay + config.messageJitter) / 1000).toFixed(1)}s com "Digitando..."\n`));
     }
 }
 
 main();
 
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai - CarsaiDev */

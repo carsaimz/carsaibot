@@ -7,7 +7,7 @@
  * LRCLIB é uma base aberta de letras sincronizadas, sem chave de API.
  * Nota: envia a letra completa em texto (sem sincronização).
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -69,4 +69,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

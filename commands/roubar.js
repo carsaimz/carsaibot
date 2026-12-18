@@ -5,7 +5,7 @@
  * Uso: !roubar <nome do pacote> (respondendo a uma figurinha)
  *      !roubar                  -> usa "CarsaiBot Stickers" como pacote
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { footer } = require('../lib/utils');
@@ -58,4 +58,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

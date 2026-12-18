@@ -1,5 +1,5 @@
 /**
- * Configuration.js - Central do CarsaiBot (cbot)
+ * Configuration.js - Central do CarsaiBot
  *
  * Todos os valores podem ser sobrescritos por variáveis de ambiente,
  * sem precisar editar este arquivo. Exemplo (Linux/Pterodactyl):
@@ -8,7 +8,7 @@
  * Recomendação de segurança: prefira variáveis de ambiente para
  * chaves de API em produção e troque periodicamente.
  *
- * 🔧 Desenvolvido por CarsaiDev - CarsaiBot (cbot)
+ * 🔧 Desenvolvido por CarsaiDev - CarsaiBot
  */
 const { version } = require('./package.json');
 
@@ -124,7 +124,7 @@ module.exports = {
 
     // ===================== ATIVAÇÃO =====================
     // Chave validada em lib/system.js. Pode ser sobrescrita por env.
-    activationKey: env('ACTIVATION_KEY', 'cbot-12345'),
+    activationKey: env('ACTIVATION_KEY', 'carsaibot-12345'),
 
     // ===================== PAINEL WEB (DASHBOARD) =====================
     // Inicia automaticamente junto com o bot, no MESMO processo — em qualquer
@@ -169,4 +169,4 @@ module.exports = {
     speechApiKey: env('SPEECH_KEY', 'AIzaSyBOti4mM-6x9WDnZIjIeyEU21OpBXqWBgw'),
 };
 
-/* Este arquivo contém as informações do bot e do dono e alguns estados de modo do bot. É obrigatório trocar o número do bot para o seu número de bot atual. CarsaiBot - cbot - CarsaiDev */
+/* Este arquivo contém as informações do bot e do dono e alguns estados de modo do bot. É obrigatório trocar o número do bot para o seu número de bot atual. CarsaiBot - CarsaiDev */

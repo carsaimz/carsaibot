@@ -4,7 +4,7 @@
  * Uso: !sorteio (no grupo)
  * Escolhe um membro aleatório e anuncia o vencedor com menção.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 
@@ -38,4 +38,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

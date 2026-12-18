@@ -5,7 +5,7 @@
  *
  * Devolve nome, RGB, HSL e cor complementar. Sem chave de API.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -77,4 +77,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

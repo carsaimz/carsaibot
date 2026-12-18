@@ -4,6 +4,36 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-19 (onda 9 — multi-contas (multi-device), fé & religião, marca CarsaiBot)
+
+### Adicionado
+
+- **Multi-contas / multi-device:** o bot corre **vários números de WhatsApp no mesmo processo**.
+  - `lib/accounts.js`: registo em `database/accounts.json`, sessões em `lib/sessions/<id>/` com **migração automática** da antiga `lib/session_data` → `lib/sessions/main` (ninguém perde o pareamento).
+  - `index.js` refatorado: um socket Baileys, fila anti-ban e handlers **por conta** (`iniciarConta`/`pararConta`); a conta principal mantém compatibilidade total.
+  - **Comando `!contas` (dono):** listar, `add <número>` (pede código de pareamento e mostra no chat), `rm`, `limpar` e `reiniciar` — aliases `!conta`, `!numeros`, `!accounts`, `!multiconta`.
+  - **Site:** nova página **"Números & contas"** (`/contas`) com cartão por conta (QR ao vivo, código de pareamento, estado, último erro) e ações por conta; `/conectar` faz **301** para `/contas`.
+  - **API:** `GET/POST /api/accounts`, `POST /api/accounts/:id/pairing|wipe|restart`, `DELETE /api/accounts/:id` (principal protegida contra remoção).
+- **Comandos de Fé & Religião (categoria nova no `!menu`):**
+  - `!alcorao` — Alcorão árabe + português (El-Hayek) via alquran.cloud: aya, intervalo (máx. 5), aleatório, lista das 114 suras e sura completa por nome (Fatiha, Yasin…).
+  - `!hadith` — hadiths autênticos (árabe + tradução PT) com **colecção curada embutida** — funciona sem internet; por número ou aleatório, com lista de temas.
+  - `!salat` — horários de oração por cidade (Aladhan), 17 cidades embutidas (Maputo, Matola, Beira, Nampula, Meca…) + Nominatim; coordenadas também aceitas.
+  - `!hijri` — data islâmica de hoje ou `!hijri dd-mm-aaaa`, com feriados do dia.
+  - `!qibla` — direção de Meca em graus/ponto cardeal (Aladhan + cálculo local como fallback).
+- **Mais APIs públicas:** `!livro` (Open Library) e `!universidade` (universities.hipolabs.com).
+- **Menu:** nova categoria `religiao` → "🌙 Fé & Religião".
+
+### Corrigido
+
+- **Sessão auto-limpa também no arranque:** 3 quedas de conexão seguidas **sem nunca ter conectado** limpam a sessão automaticamente e voltam ao pareamento (QR/código) — fim da limpeza manual quando o bot inicia com erro de "foi desconectado". Aplicado por conta.
+- **Sessão stale:** `connection.js` cria a pasta da sessão e o estado/QR ficam **por conta** no `lib/botstate.js` (mapa de contas + compatibilidade com a API antiga).
+
+### Alterado
+
+- **Marca: é CarsaiBot** — removidas **todas** as menções a "cbot" (205 substituições em 108 ficheiros), incluindo aliases (`!sobrecbot`), chaves de ativação (`cbot-…` → `carsaibot-…`) e títulos do site. **Nada de "CARS AI BOT"**: o `!about` e a página "Sobre" explicam a origem do nome — **Carsai = Car (Carimo) + Sai (Saide)**, fundador da Carsai Mozambique.
+- `!about` atualizado: multi-contas, comandos de fé, novas APIs e a história do nome.
+
+
 ## [0.1.0] - 2026-12-19 (onda 8 — APIs públicas à prova de tempo, lint limpo, auditoria de segurança)
 
 ### Adicionado
@@ -64,7 +94,7 @@ Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 ### Adicionado
 
-- **Comando `!about` (e `!sobre`, `!sobrecbot`, `!capacidades`, `!funcionalidades`, `!oquefaz`):** apresentação detalhada do bot — identidade, desenvolvedor, links, tudo o que sabe fazer por categoria (IA, grupos, downloads, canais, utilidades, diversão), mecanismos anti-ban, painel web, formas de apoio e estado ao vivo (uptime, RAM, nº de comandos). Aliases `sobre`/`about` retirados do `!info` (agora `!info` mostra só sistema; `!sistema` mantém-se).
+- **Comando `!about` (e `!sobre`, `!sobreobots`, `!capacidades`, `!funcionalidades`, `!oquefaz`):** apresentação detalhada do bot — identidade, desenvolvedor, links, tudo o que sabe fazer por categoria (IA, grupos, downloads, canais, utilidades, diversão), mecanismos anti-ban, painel web, formas de apoio e estado ao vivo (uptime, RAM, nº de comandos). Aliases `sobre`/`about` retirados do `!info` (agora `!info` mostra só sistema; `!sistema` mantém-se).
 - **Página "Sobre o bot" no painel** (`/sobre`): mesma apresentação em formato web — hero com a nova logo, grelha de capacidades, links oficiais e números de apoio.
 - **Logo `assets/carsaibot.svg` refeita:** silhueta mais limpa (balão + visor + indicador online), legível em 36px e 512px; usada na sidebar, login, favicon e rodapé.
 - **CSS e JS do painel reescritos (`style.css` + `app.js`):** sem Bootstrap JS (só CSS próprio + Bootstrap Icons via CDN), sidebar única que desliza no celular com overlay, painel de edição em folha deslizante, tabelas responsivas, tags de nível de log, estados vazios em todos os gráficos/tabelas e auto-refresh por página (logs 10s, conectar 5s, estado 20s).

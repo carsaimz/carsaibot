@@ -6,7 +6,7 @@
  *
  * Uso: !postcanal <texto>
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const config = require('../configuration');
 const { broadcastWithDelay } = require('../lib/queue');
@@ -59,4 +59,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

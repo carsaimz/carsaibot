@@ -31,4 +31,4 @@ module.exports = {
         await sock.sendMessage(fromJid, { text: googleTexto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

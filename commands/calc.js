@@ -41,4 +41,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

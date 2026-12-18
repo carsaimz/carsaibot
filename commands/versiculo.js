@@ -9,7 +9,7 @@
  * Usa a tradução livre "Bíblia Livre (BLJ)" em português, via API aberta
  * bible.helloao.org (Open Bible API, sem chave).
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -107,4 +107,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

@@ -3,7 +3,7 @@
  * O loader do index.js regista com Map.set (última escrita ganha), por isso
  * qualquer conflito aqui = alias silenciosamente roubado no bot real.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const fs = require('fs');
 const path = require('path');

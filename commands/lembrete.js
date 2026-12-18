@@ -5,7 +5,7 @@
  * Ex.: !lembrete 30 Reuniao com a equipa
  *
  * O lembrete vive em memória (enquanto o bot estiver ligado).
- * Máximo: 24 horas. 🔧 CarsaiDev - CarsaiBot (cbot)
+ * Máximo: 24 horas. 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 
@@ -46,4 +46,4 @@ module.exports = {
         }, minutos * 60000);
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

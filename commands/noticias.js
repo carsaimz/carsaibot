@@ -3,7 +3,7 @@
  *
  * Uso: !noticias [categoria]  (ex: !noticias tech)
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const config = require('../configuration');
@@ -58,4 +58,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

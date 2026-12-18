@@ -9,7 +9,7 @@
  * O Nager.Date não tem Moçambique? TEM! (MZ — verificado).
  * Se o código não existir, mostra códigos úteis (ZA, ZM, ZW, KE, MW, PT, BR...).
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const axios = require('axios');
 const { footer } = require('../lib/utils');
@@ -61,4 +61,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

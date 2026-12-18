@@ -21,4 +21,4 @@ text += `@${p.id.split('@')[0]} `;
 
 await sock.sendMessage(fromJid, { text: text, mentions: mentions }, { quoted: msg });
 }};
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

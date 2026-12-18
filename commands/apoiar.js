@@ -6,7 +6,7 @@
  *  - M-Pesa: 847545020 (CARIMO)
  *  - m-Kesh: 835020143 (Carimo)
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { pagamentosText, footer } = require('../lib/utils');
 
@@ -32,4 +32,4 @@ envie o comprovante ao dono para confirmar. Chave: *${'874512581'}* (e-Mola).${f
         await sock.sendMessage(from, { text: texto }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

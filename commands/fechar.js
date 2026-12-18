@@ -26,4 +26,4 @@ await sock.sendMessage(fromJid, { text: "🔒 *Grupo fechado!* Apenas administra
 } catch (e) {
 await sock.sendMessage(fromJid, { text: "❌ Erro ao fechar grupo." });
 }}};
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

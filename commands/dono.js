@@ -14,7 +14,7 @@
  *  - As alterações ficam guardadas em database/owners.json e sobrevivem
  *    a reinícios.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const { footer } = require('../lib/utils');
 const owners = require('../lib/owners');
@@ -89,4 +89,4 @@ module.exports = {
         }, { quoted: msg });
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

@@ -2,10 +2,11 @@
  * commands/about.js - Sobre o CarsaiBot: identidade, funcionalidades e capacidades
  *
  * Comando detalhado que apresenta o bot por completo: o que é, quem desenvolve,
- * tudo o que sabe fazer (IA, grupos, downloads, canais, painel web, segurança),
- * números de apoio e links oficiais do ecossistema CarsaiMz.
+ * de onde vem o nome Carsai, tudo o que sabe fazer (multi-contas, IA, fé,
+ * grupos, downloads, canais, painel web, segurança), números de apoio e
+ * links oficiais do ecossistema CarsaiMz.
  *
- * 🔧 CarsaiDev - CarsaiBot (cbot)
+ * 🔧 CarsaiDev - CarsaiBot
  */
 const fs = require('fs');
 const os = require('os');
@@ -28,7 +29,7 @@ module.exports = {
     nome: "about",
     descricao: "Apresenta o bot em detalhe: funcionalidades, capacidades e contactos",
     categoria: "informacao",
-    aliases: ["sobre", "sobrecbot", "sobreobot", "capacidades", "funcionalidades", "oquefaz"],
+    aliases: ["sobre", "sobreobot", "capacidades", "funcionalidades", "oquefaz"],
     exemplo: "!about",
     executar: async (sock, msg) => {
         const from = msg.key.remoteJid;
@@ -39,12 +40,14 @@ module.exports = {
 
         const texto = `${caixaMulti([
             `🤖 *SOBRE O ${config.botName.toUpperCase()}*`,
-            `(${config.versao}) • apelido cbot`,
+            `(v${config.versao})`,
         ])}
 
 *1. QUEM SOU EU?*
-Sou o *${config.botName}* (apelido *cbot*), um bot completo para WhatsApp criado em Moçambique, parte do ecossistema *CarsaiMz*.
+Sou o *${config.botName}* — um bot completo para WhatsApp criado em Moçambique, parte do ecossistema *Carsai Mozambique (CarsaiMz)*.
 Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node.js ${process.version.split('.')[0]} — sem precisar de WhatsApp Business API nem de servidores pagos.
+
+🏷️ *Por que "CarsaiBot"?* O nome junta *Carsai* + *Bot*. E "Carsai" vem das 3 primeiras letras do nome e do sobrenome do fundador da Carsai Mozambique: *Car*imo *Sai*de.
 
 🧑‍💻 *Desenvolvedor:* CarsaiDev
 🏢 *Organização:* Carsai Mozambique
@@ -57,12 +60,26 @@ Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node
 
 *2. O QUE SEI FAZER?* (${totalCmds} comandos — use !menu)
 
+📱 *Multi-contas (multi-device)*
+• Ligo VÁRIOS números ao mesmo tempo, cada um com sessão própria
+• Adiciono contas pelo chat (!contas add 258...) ou pelo painel web
+• Cada conta tem QR, código de pareamento e sessão independentes
+• Se um número cai, limpo a sessão dele automaticamente e refaço o pareamento
+
 🧠 *Inteligência Artificial*
 • Conversa com IA integrada (fallback grátis, sem chave)
 • Multi-provedor: Gemini, GPT, OpenRouter, FreeLLMAPI, Z.ai
 • Sem erro 400: se um provedor cai, troca automaticamente
 • Configurável no chat (!config ia) ou no painel web
 • !ia, !imgia (gera imagens), !pergunta, !semoji
+
+🌙 *Fé e religião*
+• !alcorao — Alcorão em árabe + português (aya, intervalo, sura completa)
+• !hadith — hadiths autênticos do Profeta ﷺ (árabe + PT, funciona offline)
+• !salat — horários de oração por cidade (!salat Maputo)
+• !hijri — calendário islâmico (Hijri) de hoje ou de uma data
+• !qibla — direção de Meca a partir da sua cidade/coordenadas
+• !versiculo — Bíblia em português (João 3:16, Salmo 23…)
 
 👥 *Gestão de grupos (admin)*
 • Abrir/fechar grupo, adicionar/remover membros
@@ -85,6 +102,7 @@ Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node
 • Calculadora, câmbio, cripto, clima, notícias
 • Tradução, Wikipedia, horário, lembretes, senha
 • QR code, PDF, base64, encurtador de links, IP
+• !livro — busca de livros • !universidade — universidades do mundo
 
 🎨 *Multimídia e diversão*
 • Figurinhas (stickers) a partir de foto/vídeo
@@ -94,7 +112,7 @@ Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node
 
 🔐 *Segurança e poder do dono*
 • Sistema de *donos*: só 258 8xx xxx gerem o bot (!dono)
-• Comandos exclusivos: broadcast, eval, backup, logs
+• Comandos exclusivos: broadcast, eval, backup, logs, !contas
 • Configuração ao vivo do bot pelo chat (!config set)
 • Recarregar comandos sem reiniciar (!atualizarcmd)
 
@@ -104,11 +122,13 @@ Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node
 • Limites anti-spam por usuário e por grupo
 • Nos grupos, só respondo onde sou *administrador*
 • Reconexão automática com backoff exponencial
+• Sessão morta? Limpo tudo sozinho e volto ao pareamento — sem limpeza manual
 
 *4. PAINEL WEB (dashboard)*
 Tenho um painel profissional que corre junto comigo:
 📊 estatísticas e gráficos em tempo real
 📱 pareamento por QR *ou* código de 8 dígitos pelo navegador
+👥 gestão de multi-contas: adicionar, limpar sessão, remover números
 ⚙️ configurações, donos, canais, IA e logs ao vivo
 💡 Acesse: ${config.dashboard.publicUrl}
 
@@ -128,7 +148,7 @@ por categoria, ou *${config.prefix}ajuda* com uma dúvida.
 
 ${centro('💡 *Parte do ecossistema CarsaiMz — feito com dedicação em Moçambique*')}${footer()}`;
 
-        // Envia a LOGO nova (carsaibot.png) com o texto por cima (caption);
+        // Envia a LOGO (carsaibot.png) com o texto por cima (caption);
         // se falhar (ex: arquivo ausente), cai para texto simples.
         try {
             const logoPath = path.resolve(__dirname, '..', config.logo || 'assets/carsaibot.png');
@@ -142,4 +162,4 @@ ${centro('💡 *Parte do ecossistema CarsaiMz — feito com dedicação em Moça
         }
     }
 };
-/* CarsaiBot - cbot - carsai - CarsaiDev */
+/* CarsaiBot - carsai - CarsaiDev */

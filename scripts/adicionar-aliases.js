@@ -175,4 +175,4 @@ if (colisoes.length) {
 }
 console.log('Sem colisões — todos os apelidos são únicos. ✔');
 
-/* CarsaiBot - cbot - CarsaiDev */
+/* CarsaiBot - CarsaiDev */

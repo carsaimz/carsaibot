@@ -1,5 +1,5 @@
 #!/bin/bash
-# install.sh - Instalador de dependencias do CarsaiBot (cbot)
+# install.sh - Instalador de dependencias do CarsaiBot
 #
 # IMPORTANTE: instale SEMPRE a partir do package.json (npm install).
 # Nao instale pacotes avulsos com "npm install <pacote>": isso gera

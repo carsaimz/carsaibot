@@ -22,3 +22,6 @@ npm-debug.log*
 Thumbs.db
 # Config da IA com chaves (só no servidor, nunca no repo)
 database/ai.json
+# Multi-contas: sessões por conta e registo de contas (dados sensíveis, nunca versionar)
+lib/sessions/
+database/accounts.json

@@ -25,4 +25,4 @@ module.exports = {
         }
     }
 };
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */

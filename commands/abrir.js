@@ -25,4 +25,4 @@ await sock.groupSettingUpdate(fromJid, 'not_announcement');
 await sock.sendMessage(fromJid, { text: "🔓 *Grupo aberto!* Todos podem enviar mensagens." }); } catch (e) {
 await sock.sendMessage(fromJid, { text: "❌ Erro ao abrir grupo." });
 }}};
-/* CarsaiBot - cbot - carsai */
+/* CarsaiBot - carsai */
