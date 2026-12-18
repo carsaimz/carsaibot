@@ -1,6 +1,5 @@
 /**
- * commands/canalid.js - Extrair ID do Canal WhatsApp
- * CarsaiBot (cbot)
+ * commands/canalid.js - v2 compatível com qualquer Baileys
  */
 const { footer } = require('../lib/utils');
 
@@ -14,77 +13,69 @@ module.exports = {
     executar: async (sock, msg, args, extra) => {
         const from = msg.key.remoteJid;
 
-        // Se não mandou link, lista os canais que o bot segue
         if (!args.length) {
-            try {
-                const lista = await sock.newsletterFetchAllFollowing();
-
-                if (!lista || !lista.length) {
-                    return sock.sendMessage(from, {
-                        text: "❌ O bot não segue nenhum canal.\n\n*Como usar:*\n!canalid <link do canal>" + footer()
-                    }, { quoted: msg });
-                }
-
-                let texto = "📢 *Canais que o bot segue:*\n\n";
-                lista.forEach((n, i) => {
-                    texto += `*${i + 1}. ${n.name}*\n`;
-                    texto += `ID: \`${n.id}\`\n`;
-                    texto += `Invite: ${n.invite || 'sem link'}\n`;
-                    texto += `Seguidores: ${n.subscribers_count || n.subscribers || '?'}\n\n`;
-                });
-
-                return sock.sendMessage(from, { text: texto + footer() }, { quoted: msg });
-
-            } catch (e) {
-                return sock.sendMessage(from, {
-                    text: "❌ Erro ao listar canais: " + e.message + footer()
-                }, { quoted: msg });
-            }
+            return sock.sendMessage(from, {
+                text: "❓ *Como usar:*\n!canalid <link do canal>" + footer()
+            }, { quoted: msg });
         }
 
-        // 1. Pega o invite do link
         const input = args.join(' ').trim();
         const match = input.match(/channel\/([A-Za-z0-9_-]+)/);
         const invite = match ? match[1] : input;
 
-        await sock.sendMessage(from, {
-            text: `🔍 A buscar canal *${invite}*...` + footer()
-        }, { quoted: msg });
+        // Mostra o que o sock tem, para debug
+        const funcs = Object.keys(sock).filter(k => k.toLowerCase().includes('news'));
+        console.log('[canalid] funcs newsletter:', funcs);
 
         try {
-            // 2. Baileys converte invite -> ID completo
-            // Em algumas versões é newsletterFetchByInvite, noutras newsletterFetchMetadata
             let info = null;
+            let metodoUsado = '';
 
+            // Tenta 1: newsletterFetchByInvite (Baileys novo)
             if (sock.newsletterFetchByInvite) {
+                metodoUsado = 'newsletterFetchByInvite';
                 info = await sock.newsletterFetchByInvite(invite);
-            } else if (sock.newsletterFetchMetadata) {
-                // Tenta buscar por invite direto
-                info = await sock.newsletterFetchMetadata(invite);
+            }
+            // Tenta 2: newsletterFetchMetadata('invite', invite)
+            else if (sock.newsletterFetchMetadata) {
+                metodoUsado = 'newsletterFetchMetadata';
+                try {
+                    info = await sock.newsletterFetchMetadata('invite', invite);
+                } catch (e1) {
+                    // Algumas versões pedem só o invite
+                    info = await sock.newsletterFetchMetadata(invite);
+                }
+            }
+            // Tenta 3: newsletterFetchAllFollowing + filtrar por invite
+            else if (sock.newsletterFetchAllFollowing) {
+                metodoUsado = 'newsletterFetchAllFollowing (filtro)';
+                const lista = await sock.newsletterFetchAllFollowing();
+                info = lista.find(n => n.invite === invite || n.id?.includes(invite));
+                if (!info) {
+                    let txt = `⚠️ Não achei esse invite nos canais que o bot segue.\n\n*Canais que o bot segue:*\n`;
+                    lista.forEach(n => txt += `- ${n.name} | invite: ${n.invite} | id: ${n.id}\n`);
+                    txt += `\nPara o bot conseguir buscar canal que ele não segue, precisas atualizar o Baileys.`;
+                    return sock.sendMessage(from, { text: txt + footer() }, { quoted: msg });
+                }
+            }
+            // Tenta 4: sock.newsletterFetch... genérico via query
+            else {
+                throw new Error(`Nenhuma função newsletter encontrada. Funções que tens: ${funcs.join(', ') || 'nenhuma'}. Atualiza o Baileys: npm install @whiskeysockets/baileys@latest`);
             }
 
-            if (!info) throw new Error("Função newsletter não encontrada no sock");
+            console.log('[canalid] metodo:', metodoUsado, 'info:', info);
 
-            const id = info.id || info.jid;
-            const nome = info.name || info.title || 'Sem nome';
-            const seguidores = info.subscribers_count || info.subscribers || '?';
-            const descricao = info.description || '';
+            const id = info?.id || info?.jid || info?.newsletter?.id;
+            if (!id) throw new Error("API devolveu sem ID: " + JSON.stringify(info).slice(0, 500));
 
-            let texto = `✅ *Canal encontrado!*\n\n`;
-            texto += `📢 *Nome:* ${nome}\n`;
-            texto += `🆔 *ID para API:*\n\`${id}\`\n\n`;
-            texto += `🔗 *Invite Code:* ${invite}\n`;
-            texto += `🔗 *Link:* https://whatsapp.com/channel/${invite}\n`;
-            texto += `👥 *Seguidores:* ${seguidores}\n`;
-            if (descricao) texto += `\n📝 *Descrição:* ${descricao}\n`;
-            texto += `\n_Copia o ID acima para usar no teu código / n8n / API_`;
-
-            return sock.sendMessage(from, { text: texto + footer() }, { quoted: msg });
+            return sock.sendMessage(from, {
+                text: `✅ *Canal encontrado!*\n\n📢 *Nome:* ${info.name || info.title}\n🆔 *ID para API:*\n\`${id}\`\n\n🔗 *Invite:* ${invite}\n🔗 *Link:* https://whatsapp.com/channel/${invite}\n\n_Método usado: ${metodoUsado}_` + footer()
+            }, { quoted: msg });
 
         } catch (e) {
             console.log('[canalid] erro:', e);
             return sock.sendMessage(from, {
-                text: `❌ Não consegui buscar esse canal.\n\n*Motivos possíveis:*\n1. Link inválido\n2. Canal privado / bot não segue\n3. Baileys desatualizado\n\n*Erro:* ${e.message}` + footer()
+                text: `❌ Erro: ${e.message}\n\n*Funções newsletter que o teu sock tem:* ${funcs.join(', ') || 'NENHUMA'}\n\nRoda !debugnews e manda-me o print.` + footer()
             }, { quoted: msg });
         }
     }
