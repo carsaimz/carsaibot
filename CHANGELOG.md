@@ -4,6 +4,26 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-18 (onda 6 — site refeito do zero, comando !about, sem duplicações)
+
+### Corrigido
+
+- **Site refeito do zero (todas as páginas):** o painel antigo injetava o layout no navegador com `layout.js` (mover DOM) — frágil e com histórico de conteúdo duplicado/estados quebrados. Agora **cada página é gerada no servidor** (`lib/dashboard-site.js`): HTML completo com sidebar, topbar, conteúdo, rodapé e login — nada é injetado ou recriado no cliente. A duplicação de informação fica **estruturalmente impossível** e cada dado aparece em exatamente um lugar (versão só no rodapé, estado só no badge do topbar, menu único no DOM).
+- **Rotas novas e limpas:** `/`, `/conectar`, `/comandos`, `/canais`, `/donos`, `/config`, `/logs`, `/sobre` — os antigos `*.html` respondem **301** para as novas (links antigos continuam a funcionar).
+- **Conflito `!youtube`:** o comando tinha `nome: "yt"` **e** alias `"yt"` (duplicado consigo próprio), e o exemplo `!youtube` nem sequer estava registado — agora `youtube` é alias e `!youtube` funciona.
+
+### Adicionado
+
+- **Comando `!about` (e `!sobre`, `!sobrecbot`, `!capacidades`, `!funcionalidades`, `!oquefaz`):** apresentação detalhada do bot — identidade, desenvolvedor, links, tudo o que sabe fazer por categoria (IA, grupos, downloads, canais, utilidades, diversão), mecanismos anti-ban, painel web, formas de apoio e estado ao vivo (uptime, RAM, nº de comandos). Aliases `sobre`/`about` retirados do `!info` (agora `!info` mostra só sistema; `!sistema` mantém-se).
+- **Página "Sobre o bot" no painel** (`/sobre`): mesma apresentação em formato web — hero com a nova logo, grelha de capacidades, links oficiais e números de apoio.
+- **Logo `assets/carsaibot.svg` refeita:** silhueta mais limpa (balão + visor + indicador online), legível em 36px e 512px; usada na sidebar, login, favicon e rodapé.
+- **CSS e JS do painel reescritos (`style.css` + `app.js`):** sem Bootstrap JS (só CSS próprio + Bootstrap Icons via CDN), sidebar única que desliza no celular com overlay, painel de edição em folha deslizante, tabelas responsivas, tags de nível de log, estados vazios em todos os gráficos/tabelas e auto-refresh por página (logs 10s, conectar 5s, estado 20s).
+- **`scripts/verificar-aliases.js`:** deteta conflitos de nomes/aliases entre comandos (no loader, o último sobrescreve o anterior em silêncio) — executa na manutenção de novos comandos.
+
+### Removido
+
+- Ficheiros do painel antigo: `index.html`, `commands.html`, `channels.html`, `owners.html`, `settings.html`, `logs.html`, `conectar.html`, `layout.js`, `admin.js` (substituídos pelo renderizador server-side + `app.js` único).
+
 ## [0.1.0] - 2026-12-18 (onda 5 — site cirúrgico, logo nova, conectar pelo site, aliases, portabilidade)
 
 ### Corrigido

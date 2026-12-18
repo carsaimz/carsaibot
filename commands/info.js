@@ -11,7 +11,8 @@ module.exports = {
     nome: "info",
     descricao: "Mostra informações do bot e do sistema",
     categoria: "informacao",
-    aliases: ["sistema", "sobre", "about"],
+    // "sobre" e "about" agora pertencem ao comando dedicado commands/about.js
+    aliases: ["sistema", "infosistema"],
     executar: async (sock, msg) => {
         const fromJid = msg.key.remoteJid;
 

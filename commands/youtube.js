@@ -6,7 +6,8 @@ const yts = require('yt-search');
 
 module.exports = {
     nome: "yt",
-    aliases: ["yt", "youtubedl", "ytdownload"],
+    // "yt" já é o nome do comando — alias extra causava conflito consigo próprio
+    aliases: ["youtube", "youtubedl", "ytdownload"],
     descricao: "Baixa vídeos ou músicas do YouTube",
     categoria: "download",
     exemplo: "!youtube <link ou nome> [áudio]",

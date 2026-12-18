@@ -5,6 +5,31 @@ module.exports = [
     {
         ignores: ['node_modules/**', 'lib/session_data/**'],
     },
+    // Frontend do painel (browser globals)
+    {
+        files: ['lib/dashboard-public/**/*.js'],
+        languageOptions: {
+            ecmaVersion: 2023,
+            sourceType: 'script',
+            globals: {
+                window: 'readonly',
+                document: 'readonly',
+                localStorage: 'readonly',
+                navigator: 'readonly',
+                location: 'readonly',
+                fetch: 'readonly',
+                alert: 'readonly',
+                confirm: 'readonly',
+                Chart: 'readonly',
+                bootstrap: 'readonly',
+                setTimeout: 'readonly',
+                clearTimeout: 'readonly',
+                setInterval: 'readonly',
+                clearInterval: 'readonly',
+                console: 'readonly',
+            },
+        },
+    },
     {
         languageOptions: {
             ecmaVersion: 2023,
