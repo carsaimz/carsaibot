@@ -1,51 +1,48 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1220">
-  <title>Canais · CarsaiBot</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
-  <link rel="stylesheet" href="style.css?v=20261219">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>CarsaiBot — Canais</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="/style.css" rel="stylesheet">
 </head>
-<body class="dashboard-app" data-page="channels">
-  <div id="loginOverlay" class="overlay">
-    <form class="login-card" id="loginForm">
-      <img class="login-mark" src="/assets/carsaibot.svg" alt="">
-      <div class="login-logo">CarsaiBot</div><div class="login-sub">Acesso reservado ao administrador</div>
-      <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required>
-      <button id="btnLogin" class="btn btn-primary" type="submit">Entrar no painel</button><div id="loginErro" class="erro" role="alert"></div>
-    </form>
-  </div>
-  <header class="navbar app-header">
-    <a class="brand" href="/"><img src="/assets/carsaibot.svg" alt=""><span><b>CarsaiBot</b><small>Painel de gestão</small></span></a>
-    <div class="right"><span id="connectionBadge" class="badge idle">Painel seguro</span><button id="btnSair" class="btn btn-outline-secondary ghost">Terminar sessão</button></div>
-  </header>
-  <nav class="site-nav nav flex-column" aria-label="Navegação principal">
-    <span class="nav-caption">ESPAÇO DE TRABALHO</span>
-    <a class="nav-link" href="/"><i class="bi bi-grid-1x2-fill" aria-hidden="true"></i><span>Visão geral</span></a>
-    <a class="nav-link" href="/commands.html"><i class="bi bi-terminal" aria-hidden="true"></i><span>Comandos</span></a>
-    <a class="nav-link active" href="/channels.html"><i class="bi bi-broadcast" aria-hidden="true"></i><span>Canais</span></a>
-    <a class="nav-link" href="/owners.html"><i class="bi bi-shield-lock" aria-hidden="true"></i><span>Donos</span></a>
-    <a class="nav-link" href="/settings.html"><i class="bi bi-sliders" aria-hidden="true"></i><span>Configurações</span></a>
-  </nav>
-  <main class="container-fluid page-shell dashboard-content py-4">
-    <section class="page-heading"><div><p class="eyebrow">ACESSO DO BOT</p><h1>Canais registados</h1><p>O bot só processa canais autorizados nesta lista.</p></div><span id="channelCount" class="count-pill">0 canais</span></section>
-    <section class="card p-3 p-md-4">
-      <div class="section-title"><div><h2>Registar canal</h2><p>Introduza o identificador terminado em <code>@newsletter</code>.</p></div></div>
-      <form id="channelForm" class="inline-form">
-        <label class="sr-only" for="channelJid">JID do canal</label><input id="channelJid" class="form-control" name="jid" placeholder="123456789@newsletter" autocomplete="off" required>
-        <button class="btn btn-success primary" type="submit">Adicionar canal</button>
-      </form>
-      <p class="form-hint">Também pode registar um canal pelo WhatsApp com <code>!canais add aqui</code>.</p>
-    </section>
-    <section class="card p-3 p-md-4">
-      <div class="section-title"><div><h2>Lista de canais</h2><p>Remover um canal interrompe imediatamente o processamento nele.</p></div></div>
-      <div id="channelsList" class="record-list"><p class="empty-state">A carregar canais…</p></div>
-    </section>
-    <p id="pageMessage" class="notice" role="status"></p>
-  </main>
-  <script src="admin.js"></script>
+<body data-page="channels">
+<div id="conteudo">
+    <div class="alert d-none" id="pageMessage" role="alert"></div>
+
+    <div class="card mb-3">
+        <div class="card-body">
+            <form id="formCanal" class="row g-2 align-items-end">
+                <div class="col-12 col-md">
+                    <label class="form-label small text-secondary mb-1" for="canalJid">JID ou link do canal</label>
+                    <input type="text" class="form-control" id="canalJid" placeholder="1234@newsletter  ou  https://whatsapp.com/channel/0029VaXXX" required>
+                </div>
+                <div class="col-12 col-md-auto">
+                    <button class="btn btn-primary w-100" type="submit"><i class="bi bi-plus-lg me-1"></i>Registar canal</button>
+                </div>
+            </form>
+            <p class="text-secondary small mt-2 mb-0"><i class="bi bi-lightbulb me-1"></i>O bot lê apenas os canais registados aqui. No WhatsApp: <code>!canais add aqui</code> (dentro do canal) ou responda a uma postagem encaminhada com <code>!canais add</code>.</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header d-flex align-items-center gap-2">
+            <i class="bi bi-broadcast-pin"></i> Canais registados
+            <span class="badge text-bg-primary ms-auto" id="canaisContagem">—</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0" id="tabelaCanais">
+                <thead><tr><th>JID do canal</th><th class="text-end">Ações</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/layout.js"></script>
+<script src="/admin.js"></script>
 </body>
 </html>

@@ -274,7 +274,9 @@ function registerMessageHandlers(sock) {
     // ---- Comandos, antilink e auto-sticker ----
     sock.ev.on('messages.upsert', async (m) => {
         try {
-            if (m.type !== 'notify') return;
+            // m.type: 'notify' = chats/grupos; 'newsletter' = mensagens de CANAIS.
+            // Sem aceitar 'newsletter' o bot nunca responde dentro dos canais.
+            if (m.type !== 'notify' && m.type !== 'newsletter') return;
 
             const msg = m.messages[0];
             if (!msg.message) return;
@@ -286,9 +288,15 @@ function registerMessageHandlers(sock) {
 
             const isGroup = from.endsWith('@g.us');
             const isChannel = from.endsWith('@newsletter'); // Canais (newsletter)
-            const { sender, altSender } = owners.getSenderIdentifiers(msg);
+            let { sender, altSender } = owners.getSenderIdentifiers(msg);
             const userName = msg.pushName || 'Usuario';
             const botNumber = sock.user?.id ? `${sock.user.id.split(':')[0]}@s.whatsapp.net` : '';
+
+            // Em CANAIS o WhatsApp não envia o autor no key (posts são anónimos
+            // para seguidores). Se a mensagem foi enviada pela própria conta do
+            // bot (fromMe — ex: dono ligado ao número do bot), é tratada como dono.
+            const ehDonoNoCanal = (isChannel && msg.key.fromMe && !!botNumber) || owners.isOwner(sender, altSender);
+            if (isChannel && msg.key.fromMe && botNumber) sender = botNumber;
 
             // Aprende mapeamento LID -> dono (para comunidades/canais LID)
             owners.noteSender(sender, altSender);
@@ -313,7 +321,16 @@ function registerMessageHandlers(sock) {
                     const cmdNome = text.startsWith(config.prefix)
                         ? text.slice(config.prefix.length).trim().split(/ +/)[0].toLowerCase()
                         : '';
-                    const podeGerir = ['canais', 'id', 'ping'].includes(cmdNome) && owners.isOwner(sender, altSender);
+                    const restoCmd = text.startsWith(config.prefix)
+                        ? text.slice(config.prefix.length).trim().split(/ +/).slice(1)
+                        : [];
+                    // Dono identificado (fromMe/participante) pode gerir canais;
+                    // post anónimo num canal NÃO registado só permite o bootstrap
+                    // "!canais add aqui" (registar o próprio canal — ver canais.js).
+                    const anonimoAddAqui = cmdNome === 'canais'
+                        && ['add', 'adicionar'].includes((restoCmd[0] || '').toLowerCase())
+                        && ['aqui'].includes((restoCmd[1] || '').toLowerCase());
+                    const podeGerir = (['canais', 'id', 'canalid', 'ping'].includes(cmdNome) && ehDonoNoCanal) || anonimoAddAqui;
                     if (!podeGerir) {
                         console.log(colors.warning(`[CANAL] Ignorando ${from} (não registado — só os canais do dono são lidos)`));
                         return;

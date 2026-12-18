@@ -1,53 +1,52 @@
 /**
- * commands/ia.js - IA real (inteligência artificial) via Pollinations
+ * commands/ia.js - IA do CarsaiBot (multi-provedor, com fallback grátis)
  *
- * API pública e gratuita (sem chave): https://text.pollinations.ai
- * O comando envia a pergunta e devolve a resposta gerada por IA.
+ * Usa lib/ai.js: suporta provedores gratuitos (Pollinations, sem chave)
+ * e APIs próprias (Gemini, GPT/OpenAI, OpenRouter, FreeLLMAPI, Z.ai...).
+ * Configuração no chat: !config ia (só donos).
  *
  * Uso: !ia <pergunta>
  * Ex.: !ia Explique o que é o e-Mola
  *
  * 🔧 CarsaiDev - CarsaiBot (cbot)
  */
-const axios = require('axios');
 const config = require('../configuration');
+const ai = require('../lib/ai');
 const { footer } = require('../lib/utils');
 
 module.exports = {
     nome: "ia",
-    descricao: "Pergunta algo a uma IA real (grátis, sem chave)",
+    descricao: "Pergunta algo à IA do bot (multi-provedor + fallback grátis)",
     categoria: "pesquisa",
-    aliases: ["ai", "gpt", "chatia"],
+    aliases: ["ai", "gpt", "chatia", "gemini"],
     exemplo: "!ia Explica o que é o M-Pesa",
     executar: async (sock, msg, commandArgs) => {
         const from = msg.key.remoteJid;
 
         if (!commandArgs[0]) {
-            return sock.sendMessage(from, {
-                text: `🤖 *IA do ${config.botName}*\n\n*Uso:* !ia <pergunta>\n\n*Exemplos:*\n• !ia Explica o que é o m-Kesh\n• !ia Dá-me ideias de legenda para um post\n• !ia Traduz "bom dia" para inglês\n\n⚠️ As respostas são geradas por IA — verifique informações importantes.${footer()}`
-            }, { quoted: msg });
+            const st = ai.statusTexto();
+            let texto = `🤖 *IA do ${config.botName}*\n\n*Uso:* !ia <pergunta>\n\n*Exemplos:*\n• !ia Explica o que é o m-Kesh\n• !ia Dá-me ideias de legenda para um post\n• !ia Traduz "bom dia" para inglês\n\n`;
+            texto += `⚙️ *Provedor atual:* ${st.nome}\n`;
+            texto += `🧠 *Modelo:* ${st.modelo || '(padrão do provedor)'}\n`;
+            if (st.precisaChave) texto += `⚠️ Falta a chave de API — o dono pode definir com *!config ia chave SUA_CHAVE*\n`;
+            texto += `\n💡 O dono pode mudar de provedor com *!config ia provedor pollinations|gemini|openai|openrouter|freellmapi|zai*${footer()}`;
+            return sock.sendMessage(from, { text: texto }, { quoted: msg });
         }
 
-        const pergunta = commandArgs.join(' ').slice(0, 1000);
+        const pergunta = commandArgs.join(' ').slice(0, 2000);
 
         try {
-            const { data } = await axios.get(
-                `https://text.pollinations.ai/${encodeURIComponent(pergunta)}`,
-                {
-                    params: { model: 'openai', seed: Math.floor(Math.random() * 1000000) },
-                    timeout: 90000,
-                    transformResponse: [(d) => d],
-                    headers: { 'User-Agent': 'Mozilla/5.0 (CarsaiBot)' },
-                }
-            );
-
-            const resposta = String(data || '').trim().slice(0, 3500) || 'A IA não devolveu resposta. Tente reformular.';
-            await sock.sendMessage(from, {
-                text: `🤖 *IA CarsaiBot*\n\n❓ *Pergunta:* ${pergunta}\n\n💬 *Resposta:*\n${resposta}${footer()}`
-            }, { quoted: msg });
+            const r = await ai.ask(pergunta);
+            let texto = `🤖 *IA ${config.botName}*\n\n❓ *Pergunta:* ${pergunta}\n\n💬 *Resposta:*\n${r.texto}\n\n`;
+            texto += `_provedor: ${r.provedor}${r.usadoFallback ? ' (fallback grátis — o principal falhou)' : ''}_`;
+            if (r.usadoFallback && r.erroOriginal) {
+                texto += `\n\n⚠️ _O provedor configurado falhou: ${String(r.erroOriginal).slice(0, 150)}_`;
+            }
+            texto += `\n\n⚠️ Verifique informações importantes — IA pode errar.${footer()}`;
+            await sock.sendMessage(from, { text: texto.slice(0, 6000) }, { quoted: msg });
         } catch (e) {
             await sock.sendMessage(from, {
-                text: `❌ A IA não respondeu agora (${e.message}). Aguarde alguns segundos e tente novamente.${footer()}`
+                text: `❌ A IA não respondeu agora.\n\n${e.message.slice(0, 800)}\n\n💡 O dono pode resolver com:\n• *!config ia provedor pollinations* (grátis, sem chave)\n• *!config ia chave SUA_CHAVE* (Gemini/OpenAI/etc)\n• *!config ia testar* para verificar${footer()}`
             }, { quoted: msg });
         }
     }

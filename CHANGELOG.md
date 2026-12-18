@@ -4,6 +4,44 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-18 (onda 4 — IA multi-provedor, canais corrigidos, painel Bootstrap, !dashboard e !logs)
+
+### Corrigido
+
+- **IA respondia "erro 400" (`!ia`):**
+  - Novo `lib/ai.js`: sistema multi-provedor com **fallback automático** — se o provedor configurado falha, o bot tenta o Pollinations (grátis, sem chave).
+  - Pollinations corrigido: agora usa `referrer` de domínio válido (sem isso a API responde 402/400) e POST OpenAI-compatível com GET de recurso; mensagens de limite grátis (1 resposta/~45s por rede) agora são claras ao utilizador.
+  - O antigo GET com caracteres especiais (causa do erro 400) é apenas último recurso, com encoding correto.
+- **Bot não respondia nos Canais:**
+  - `index.js` agora aceita `m.type === 'newsletter'` (as postagens de canais chegam com este tipo — antes eram descartadas na primeira linha).
+  - Deteção de dono dentro do canal: mensagens `fromMe` (conta do bot) contam como dono; postagens anónimas num canal NÃO registado só permitem o bootstrap `!canais add aqui`.
+- **`!id` não mostrava o JID do canal citado:** o campo correto do proto é `contextInfo.forwardedNewsletterMessageInfo.newsletterJid` (antes lia-se `ctx.newsletterJid` que não existe).
+- **`!canalid` usava funções que o Baileys 7.2.3 não tem** (`newsletterFetchByInvite`/`newsletterFetchMetadata`): reescrito para `sock.newsletterMetadata('invite', code)`.
+
+### Adicionado
+
+- **IA multi-provedor (grátis + APIs):**
+  - Provedores: `pollinations` (grátis, sem chave, padrão), `gemini`, `openai` (GPT), `openrouter` (tem modelos `:free`), `freellmapi`, `zai` (GLM) e `custom` (qualquer endpoint OpenAI-compatível).
+  - Configuração guardada em `database/ai.json` — **fora do repositório** (adicionado ao `.gitignore`) — e por env (`AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `AI_BASE_URL`).
+  - Novo `!config ia` (só donos): `!config ia` (estado), `!config ia provedor <nome>`, `!config ia chave <API_KEY>`, `!config ia modelo <modelo>`, `!config ia baseurl <url>`, `!config ia testar`.
+- **Comandos de canal melhorados:**
+  - `!canais add <link>` — aceita o link do convite (ex: `https://whatsapp.com/channel/0029VaXXX`) e resolve o JID automaticamente.
+  - `!canais add` respondendo a uma postagem encaminhada do canal — extrai o JID do contexto (`forwardedNewsletterMessageInfo`).
+  - `!canais del <link>` e `del` respondendo a postagem também funcionam.
+  - `!canalid` aceita link, código cru, e resposta a postagem citada.
+- **Novos comandos para donos:**
+  - `!dashboard` (aliases `analiticas`/`analytics`/`estatisticas`/`stats`): resumo completo das métricas no chat (uptime, conexão, mensagens por tipo, últimas 12h, top comandos, erros, memória, donos, canais).
+  - `!logs` (aliases `log`/`eventos`/`registo`): últimos eventos no chat — `!logs 50` (quantidade) ou `!logs erro` (só erros/avisos).
+- **Painel web reescrito (Bootstrap 5.3 profissional):**
+  - Sidebar fixa no desktop + **offcanvas** no mobile, navbar com badge de estado, visual minimalista.
+  - Bibliotecas por CDN: Bootstrap 5.3.3, Bootstrap Icons 1.11.3, Chart.js 4.4.7.
+  - Página inicial: cards de métricas + 3 gráficos (linha mensagens/hora, donut tipos de conversa, barras top comandos) + tabela de sistema.
+  - Página **Comandos**: tabela com busca e filtro por categoria.
+  - Página **Canais / Donos / Configurações**: tabelas de gestão com formulários e offcanvas de edição.
+  - Nova secção **IA** nas Configurações: escolher provedor, modelo (com sugestões clicáveis), chave (mascarada), baseUrl e botão **Testar IA** ao vivo.
+  - Nova página **Logs**: tabela ao vivo com filtro por nível (atualiza a cada 10s).
+  - Novos endpoints: `GET/POST /api/ai` e `POST /api/ai/test`.
+
 ## [0.1.0] - 2026-12-18 (onda 3 — donos, canais próprios, !config e porta da plataforma)
 
 ### Adicionado

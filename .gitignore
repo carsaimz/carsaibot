@@ -20,3 +20,5 @@ npm-debug.log*
 # Sistema operacional
 .DS_Store
 Thumbs.db
+# Config da IA com chaves (só no servidor, nunca no repo)
+database/ai.json

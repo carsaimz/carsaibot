@@ -5,6 +5,10 @@
  * modos, senha do painel...) SEM editar configuration.js nem reiniciar:
  *
  *   !config                       -> lista todas as chaves editáveis
+ *   !config ia                    -> configuração da IA (provedores, chaves)
+ *   !config ia provedor gemini    -> muda o provedor de IA
+ *   !config ia chave SUA_CHAVE    -> guarda a chave da IA (fora do repo)
+ *   !config ia testar             -> testa a IA configurada
  *   !config get <chave>           -> mostra o valor atual (secrets mascarados)
  *   !config set <chave> <valor>   -> altera e aplica na hora
  *   !config reset <chave>         -> volta ao valor padrão
@@ -24,6 +28,7 @@
 const { footer } = require('../lib/utils');
 const owners = require('../lib/owners');
 const runtimeConfig = require('../lib/runtimeconfig');
+const ai = require('../lib/ai');
 
 module.exports = {
     nome: "config",
@@ -43,6 +48,112 @@ module.exports = {
 
         const acao = (commandArgs[0] || '').toLowerCase() || 'lista';
         const resto = commandArgs.slice(1);
+
+        // ---------- !config ia (IA multi-provedor) ----------
+        if (acao === 'ia' || acao === 'ai') {
+            const sub = (resto[0] || '').toLowerCase();
+            const valorSub = resto.slice(1).join(' ').trim();
+            const st = ai.statusTexto();
+
+            // !config ia -> estado + provedores disponíveis
+            if (!sub || sub === 'estado' || sub === 'status' || sub === 'lista') {
+                let texto = `🤖 *Configuração da IA*\n\n`;
+                texto += `⚙️ *Provedor:* \`${st.provedor}\` — ${st.nome}\n`;
+                texto += `🧠 *Modelo:* \`${st.modelo || '(padrão do provedor)'}\`\n`;
+                texto += `🔑 *Chave:* ${st.chave}\n`;
+                texto += `🌐 *BaseUrl:* ${st.baseUrl}\n`;
+                if (st.precisaChave) texto += `⚠️ Este provedor EXIGE chave de IA (sem ela o fallback grátis entra em ação)\n`;
+                texto += `\n*Provedores disponíveis:*\n`;
+                for (const [id, p] of Object.entries(ai.PROVEDORES)) {
+                    const marca = id === st.provedor ? ' ✅' : '';
+                    texto += `• \`${id}\` — ${p.nome}${p.chaveNecessaria ? ' (chave)' : ''}${marca}\n`;
+                }
+                texto += `\n*Comandos:*\n`;
+                texto += `• !config ia provedor <nome>\n`;
+                texto += `• !config ia chave <API_KEY>\n`;
+                texto += `• !config ia modelo <modelo>\n`;
+                texto += `• !config ia baseurl <url> (provedor custom)\n`;
+                texto += `• !config ia testar [pergunta]${footer()}`;
+                return sock.sendMessage(from, { text: texto }, { quoted: msg });
+            }
+
+            // !config ia provedor <nome>
+            if (sub === 'provedor' || sub === 'provider') {
+                const nome = valorSub.toLowerCase().trim();
+                if (!ai.PROVEDORES[nome]) {
+                    return sock.sendMessage(from, {
+                        text: `❌ Provedor inválido: "${nome}".\n\nDisponíveis: ${Object.keys(ai.PROVEDORES).map(p => `\`${p}\``).join(', ')}${footer()}`
+                    }, { quoted: msg });
+                }
+                const r = ai.definir('provedor', nome);
+                if (!r.ok) return sock.sendMessage(from, { text: `⚠️ ${r.motivo}${footer()}` }, { quoted: msg });
+                const p = ai.PROVEDORES[nome];
+                return sock.sendMessage(from, {
+                    text: `✅ *Provedor de IA definido:* \`${nome}\` — ${p.nome}\n\n🧠 Modelo padrão: \`${p.modeloPadrao || '(defina com !config ia modelo)'}\`${p.chaveNecessaria ? '\n🔑 Defina a chave com *!config ia chave SUA_CHAVE*' : ''}\n\nGuardei em database/ai.json (não vai para o repositório).${footer()}`
+                }, { quoted: msg });
+            }
+
+            // !config ia chave <API_KEY>
+            if (sub === 'chave' || sub === 'key' || sub === 'api') {
+                if (!valorSub) {
+                    return sock.sendMessage(from, {
+                        text: `❌ Indique a chave. *Exemplo:* !config ia chave AIzaSy...\n\n🔐 Chaves grátis: Gemini em aistudio.google.com | OpenRouter tem modelos :free${footer()}`
+                    }, { quoted: msg });
+                }
+                ai.definir('chave', valorSub);
+                return sock.sendMessage(from, {
+                    text: `✅ *Chave da IA guardada:* ${ai.mascararChave(valorSub)}\n\nProvedor atual: \`${st.provedor}\`. Teste com *!config ia testar*.${footer()}`
+                }, { quoted: msg });
+            }
+
+            // !config ia modelo <modelo>
+            if (sub === 'modelo' || sub === 'model') {
+                if (!valorSub) {
+                    const p = ai.PROVEDORES[st.provedor];
+                    let texto = `❌ Indique o modelo. *Sugeridos para \`${st.provedor}\`:*\n`;
+                    (p.modelosSugeridos || []).forEach(m => { texto += `• \`${m}\`\n`; });
+                    texto += `\n*Exemplo:* !config ia modelo ${p.modeloPadrao || 'nome-do-modelo'}${footer()}`;
+                    return sock.sendMessage(from, { text: texto }, { quoted: msg });
+                }
+                ai.definir('modelo', valorSub);
+                return sock.sendMessage(from, {
+                    text: `✅ *Modelo da IA definido:* \`${valorSub}\`\n\nTeste com *!config ia testar*${footer()}`
+                }, { quoted: msg });
+            }
+
+            // !config ia baseurl <url>
+            if (sub === 'baseurl' || sub === 'url' || sub === 'base') {
+                if (!valorSub || !/^https?:\/\//.test(valorSub)) {
+                    return sock.sendMessage(from, {
+                        text: `❌ Indique uma URL completa (https://...).\n\n*Exemplo:* !config ia baseurl https://api.exemplo.com/v1\n\n💡 Use com provedor \`custom\` para qualquer API OpenAI-compatível.${footer()}`
+                    }, { quoted: msg });
+                }
+                ai.definir('baseUrl', valorSub);
+                return sock.sendMessage(from, {
+                    text: `✅ *BaseUrl da IA definida:* ${valorSub}${footer()}`
+                }, { quoted: msg });
+            }
+
+            // !config ia testar [pergunta]
+            if (sub === 'testar' || sub === 'test') {
+                const pergunta = valorSub || 'Diz "olá" e indica o modelo que és, em uma frase.';
+                await sock.sendMessage(from, { text: `⏳ Testando IA (\`${st.provedor}\`)...${footer()}` }, { quoted: msg });
+                try {
+                    const r = await ai.ask(pergunta);
+                    return sock.sendMessage(from, {
+                        text: `✅ *IA a funcionar!*\n\n⚙️ Provedor: \`${r.provedor}\`\n🧠 Modelo: \`${r.modelo || '(padrão)'}\`${r.usadoFallback ? '\n⚠️ Entrou o FALLBACK grátis (o provedor principal falhou — verifique chave/modelo)' : ''}\n\n💬 *Resposta:* ${r.texto.slice(0, 800)}${footer()}`
+                    }, { quoted: msg });
+                } catch (e) {
+                    return sock.sendMessage(from, {
+                        text: `❌ *Teste de IA falhou:*\n\n${e.message.slice(0, 800)}${footer()}`
+                    }, { quoted: msg });
+                }
+            }
+
+            return sock.sendMessage(from, {
+                text: `❌ Subcomando inválido. *Uso:*\n\n• !config ia (estado)\n• !config ia provedor <nome>\n• !config ia chave <API_KEY>\n• !config ia modelo <modelo>\n• !config ia baseurl <url>\n• !config ia testar${footer()}`
+            }, { quoted: msg });
+        }
 
         // ---------- !config tipos ----------
         if (acao === 'tipos' || acao === 'ajuda' || acao === 'help') {
@@ -116,7 +227,7 @@ module.exports = {
         // ---------- !config (lista) ----------
         const itens = runtimeConfig.listar();
         let texto = `⚙️ *Configurações do bot* (${itens.length} chaves editáveis)\n\n`;
-        texto += `*Uso:* !config set <chave> <valor>\n*Ver:* !config get <chave>\n*Tipos:* !config tipos\n\n`;
+        texto += `*Uso:* !config set <chave> <valor>\n*Ver:* !config get <chave>\n*Tipos:* !config tipos\n*IA:* !config ia (provedores, chaves, modelo)\n\n`;
 
         const grupos = { segredo: [], 'sim/nao': [], numero: [], texto: [] };
         for (const it of itens) grupos[it.tipo].push(it);
