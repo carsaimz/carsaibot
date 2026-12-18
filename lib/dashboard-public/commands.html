@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Comandos · CarsaiBot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="commands">
+  <div id="loginOverlay" class="overlay">
+    <form class="login-card" id="loginForm">
+      <img class="login-mark" src="/assets/carsaibot.svg" alt="">
+      <div class="login-logo">CarsaiBot</div>
+      <div class="login-sub">Acesso reservado ao administrador</div>
+      <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required>
+      <button id="btnLogin" type="submit">Entrar no painel</button>
+      <div id="loginErro" class="erro" role="alert"></div>
+    </form>
+  </div>
+  <header>
+    <a class="brand" href="/"><img src="/assets/carsaibot.svg" alt=""><span><b>Carsaibot</b><small>Painel de gestão</small></span></a>
+    <div class="right"><span id="connectionBadge" class="badge idle">Painel seguro</span><button id="btnSair" class="ghost">Terminar sessão</button></div>
+  </header>
+  <nav class="site-nav" aria-label="Navegação principal">
+    <a href="/">Visão geral</a><a class="active" href="/commands.html">Comandos</a><a href="/channels.html">Canais</a><a href="/owners.html">Donos</a><a href="/settings.html">Configurações</a>
+  </nav>
+  <main class="page-shell">
+    <section class="page-heading"><div><p class="eyebrow">OPERAÇÃO</p><h1>Comandos</h1><p>Consulte os comandos carregados e a utilização do bot.</p></div><input id="commandFilter" class="search-input" type="search" placeholder="Pesquisar comando"></section>
+    <section class="card">
+      <div class="table-scroll"><table><thead><tr><th>Comando</th><th>Descrição</th><th>Categoria</th><th>Utilizações</th></tr></thead><tbody id="commandsList"><tr><td colspan="4" class="nao">A carregar…</td></tr></tbody></table></div>
+    </section>
+    <p id="pageMessage" class="notice" role="status"></p>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>

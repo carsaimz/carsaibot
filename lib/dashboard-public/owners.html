@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="pt">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>Donos · CarsaiBot</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="owners">
+  <div id="loginOverlay" class="overlay">
+    <form class="login-card" id="loginForm">
+      <img class="login-mark" src="/assets/carsaibot.svg" alt="">
+      <div class="login-logo">CarsaiBot</div><div class="login-sub">Acesso reservado ao administrador</div>
+      <input id="senha" type="password" placeholder="Senha do painel" autocomplete="current-password" required>
+      <button id="btnLogin" type="submit">Entrar no painel</button><div id="loginErro" class="erro" role="alert"></div>
+    </form>
+  </div>
+  <header>
+    <a class="brand" href="/"><img src="/assets/carsaibot.svg" alt=""><span><b>CarsaiBot</b><small>Painel de gestão</small></span></a>
+    <div class="right"><span id="connectionBadge" class="badge idle">Painel seguro</span><button id="btnSair" class="ghost">Terminar sessão</button></div>
+  </header>
+  <nav class="site-nav" aria-label="Navegação principal">
+    <a href="/">Visão geral</a><a href="/commands.html">Comandos</a><a href="/channels.html">Canais</a><a class="active" href="/owners.html">Donos</a><a href="/settings.html">Configurações</a>
+  </nav>
+  <main class="page-shell">
+    <section class="page-heading"><div><p class="eyebrow">CONTROLO DE ACESSO</p><h1>Donos do bot</h1><p>Os donos têm acesso a comandos administrativos e às configurações.</p></div><span id="ownerCount" class="count-pill">0 donos</span></section>
+    <section class="notice warning">Os donos padrão não podem ser removidos. A gestão de donos fica bloqueada enquanto o painel usar a senha padrão; altere-a primeiro em Configurações. Adicione apenas números de pessoas em quem confia.</section>
+    <section class="card">
+      <div class="section-title"><div><h2>Adicionar dono</h2><p>Use o número internacional, apenas dígitos, incluindo o indicativo do país.</p></div></div>
+      <form id="ownerForm" class="inline-form">
+        <label class="sr-only" for="ownerNumber">Número internacional</label><input id="ownerNumber" name="number" inputmode="numeric" placeholder="258847545020" autocomplete="off" required>
+        <button class="primary" type="submit">Adicionar dono</button>
+      </form>
+    </section>
+    <section class="card">
+      <div class="section-title"><div><h2>Donos autorizados</h2><p>Os números são visíveis apenas nesta sessão autenticada.</p></div></div>
+      <div id="ownersList" class="record-list"><p class="empty-state">A carregar donos…</p></div>
+    </section>
+    <p id="pageMessage" class="notice" role="status"></p>
+  </main>
+  <script src="admin.js"></script>
+</body>
+</html>
