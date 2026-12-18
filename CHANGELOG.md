@@ -4,6 +4,27 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-19 (onda 8 — APIs públicas à prova de tempo, lint limpo, auditoria de segurança)
+
+### Adicionado
+
+- **`scripts/teste-apis-publicas.js`:** bateria que chama 22 comandos com APIs públicas diretamente (sem WhatsApp) e reporta OK/falha com tempo de resposta — qualquer API que mude no futuro é apanhada em segundos.
+
+### Corrigido
+
+- **`!pais` (API CountriesNow mudou de contrato):** o endpoint antigo `POST /countries/capital` agora responde **301** e o axios perdia o corpo no redirect. Migrado para o novo `GET /countries/capital/q?country=...`; `!pais Mozambique` volta a dar Maputo + região + população + bandeira (testado ao vivo).
+- **`!wikipedia` (bloqueio 403 da Wikimedia):** a Wikipedia passa a recusar User-Agents genéricos de biblioteca (`axios/1.x`). O comando envia agora um UA descritivo conforme a política da Wikimedia — `!wikipedia Maputo` volta a devolver resumo real (testado ao vivo).
+- **`!cripto` resiliente:** a CoinGecko limita por IP com frequência. Agora, ao falhar, cai automaticamente para a API pública da Binance (par USDT, com volume 24h) e busca a taxa USD→BRL real via open.er-api.com (nada de taxas inventadas). Dupla falha mostra mensagem amigável.
+- **ESLint sem erros:** `FormData`, `Blob`, `fetch`, `Headers`, `Request`, `Response` e `AbortController` (globals do Node 18+) adicionados ao `eslint.config.js` — `npm run lint` passa com 0 erros.
+
+### Verificado (sem mudanças de código)
+
+- Boot limpo: 121/121 comandos carregados, painel web em `0.0.0.0:8080` (porta via PORT/SERVER_PORT/DASH_PORT), QR de pareamento gerado.
+- Páginas `/`, `/conectar`, `/comandos`, `/canais`, `/donos`, `/logs` todas HTTP 200; `/api/*` protegidas por senha.
+- Sessão auto-limpa na desconexão (401/403/500/411) e "limpar sessão + conectar outro número" no painel confirmados ao vivo.
+- `npm audit`: 0 vulnerabilidades; 440 nomes+aliases únicos, sem conflitos.
+
+
 ## [0.1.0] - 2026-12-19 (onda 7 — logo WhatsApp, sessão auto-limpa, menus centrados, +12 comandos)
 
 ### Adicionado

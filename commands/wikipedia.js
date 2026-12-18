@@ -1,6 +1,15 @@
 const config = require('../configuration');
 const axios = require('axios');
 
+// A Wikipedia bloqueia User-Agents genéricos de libs (ex: "axios/1.x") com 403.
+// Política da Wikimedia exige um UA descritivo com contactos.
+const UA_WIKI = {
+    headers: {
+        'User-Agent': `CarsaiBot/${config.version} (bot de WhatsApp; https://carsaidev.vercel.app; carsaideveloper@gmail.com)`,
+    },
+    timeout: 20000,
+};
+
 module.exports = {
     nome: "wikipedia",
     descricao: "Busca na Wikipedia",
@@ -20,7 +29,8 @@ module.exports = {
         
         try {
             const response = await axios.get(
-                `https://pt.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(termo)}`
+                `https://pt.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(termo)}`,
+                UA_WIKI
             );
             
             const data = response.data;

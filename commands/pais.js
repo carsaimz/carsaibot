@@ -39,9 +39,11 @@ module.exports = {
 
         try {
             // 1) Nome -> capital + códigos ISO (CountriesNow)
-            const base = await axios.post('https://countriesnow.space/api/v0.1/countries/capital',
-                { country: nome }, { timeout: 15000 });
-            if (!base.data?.error === false && !base.data?.data) {
+            //    A API passou a exigir GET em /capital/q?country=... — o antigo
+            //    POST /capital responde 301 e o axios perde o corpo no redirect.
+            const base = await axios.get('https://countriesnow.space/api/v0.1/countries/capital/q',
+                { params: { country: nome }, timeout: 15000 });
+            if (base.data?.error || !base.data?.data) {
                 throw new Error('País não encontrado');
             }
             const d = base.data.data;

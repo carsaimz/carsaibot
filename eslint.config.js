@@ -50,6 +50,15 @@ module.exports = [
                 URLSearchParams: 'readonly',
                 TextEncoder: 'readonly',
                 TextDecoder: 'readonly',
+                // Globals do Node 18+ (fetch/streams web): usados por comandos
+                // que chamam APIs externas (ex: FormData no upload de imagens).
+                FormData: 'readonly',
+                Blob: 'readonly',
+                fetch: 'readonly',
+                Headers: 'readonly',
+                Request: 'readonly',
+                Response: 'readonly',
+                AbortController: 'readonly',
             },
         },
         rules: {
