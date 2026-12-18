@@ -1,4 +1,9 @@
 const axios = require('axios');
+const config = require('../configuration');
+
+function formatCommand(command) {
+    return `\`${config.prefix}${command}\``;
+}
 
 async function getVideoInfo(url) {
     const { data } = await axios.post(`https://api.ytmp4.fit/api/video-info`, { url }, {
@@ -34,7 +39,7 @@ module.exports = {
     nome: "ytmp4",
     descricao: "Baixa vídeos do YouTube em formato MP4.",
     categoria: "Download",
-    exemplo: "!ytmp4 https://youtube.com/watch?v=VIDEO_ID 360p",
+    exemplo: `${config.prefix}ytmp4 https://youtube.com/watch?v=VIDEO_ID 360p`,
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;
         const texto = msg.message.conversation || msg.message.extendedTextMessage?.text || "";
@@ -42,10 +47,9 @@ module.exports = {
         
         if (argumentos.length < 2) {
             return await sock.sendMessage(from, {
-                text: "📼 *Como usar o YouTube Downloader:*\n\n" +
-                      "> !ytmp4 <URL> <qualidade>\n\n" +
-                      "*Exemplo:*\n" +
-                      "```!ytmp4 https://youtube.com/watch?v=dQw4w9WgXcQ 360p```\n\n" +
+                text: "📼 *YouTube Downloader*\n\n" +
+                      `📌 *Uso:* ${formatCommand('ytmp4 <URL> <qualidade>')}\n\n` +
+                      `💡 *Exemplo:* ${formatCommand('ytmp4 https://youtube.com/watch?v=dQw4w9WgXcQ 360p')}\n\n` +
                       "*Qualidades disponíveis:* 144p, 240p, 360p, 480p, 720p, 1080p"
             });
         }
