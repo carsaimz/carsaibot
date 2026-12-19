@@ -66,7 +66,7 @@ module.exports = {
     nome: "salat",
     descricao: "Horários de oração muçulmana por cidade (Aladhan)",
     categoria: "religiao",
-    aliases: ["salah", "namaz", "oracao", "oracaomuçulmana", "horariodeoracao", "prayer"],
+    aliases: ["salah", "namaz", "oracaomuçulmana", "horariodeoracao", "prayer"],
     exemplo: "!salat Maputo",
     // Exportações auxiliares reutilizadas por outros comandos (qibla.js)
     CIDADES,

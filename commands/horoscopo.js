@@ -78,7 +78,7 @@ module.exports = {
     nome: "horoscopo",
     descricao: "Horóscopo do dia",
     categoria: "diversao",
-    aliases: ["signo", "astros", "zodiaco"],
+    aliases: ["astros", "horoscopodia"],
     exemplo: "!horoscopo <signo>",
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;

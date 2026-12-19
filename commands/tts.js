@@ -21,7 +21,7 @@ const idiomas = {
 module.exports = {
     nome: "tts",
     descricao: "Converte texto em áudio de voz (TTS)",
-    categoria: "voz",
+    categoria: "multimidia",
     aliases: ["falar", "voz", "say"],
     exemplo: "!tts [idioma] <texto>",
     executar: async (sock, msg, args) => {

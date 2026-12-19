@@ -99,6 +99,9 @@ function formatCategory(category) {
         'religiao': { title: '🌙 Fé & Religião', emoji: '🌙' },
         'religião': { title: '🌙 Fé & Religião', emoji: '🌙' },
         'fe': { title: '🌙 Fé & Religião', emoji: '🌙' },
+        'ciencia': { title: '🔬 Ciência & Espaço', emoji: '🔬' },
+        'esportes': { title: '⚽ Esportes', emoji: '⚽' },
+        'saude': { title: '💚 Saúde', emoji: '💚' },
         'geral': { title: '📌 Geral', emoji: '📌' },
         'nsfw': { title: '🔞 NSFW', emoji: '🔞' }
     };

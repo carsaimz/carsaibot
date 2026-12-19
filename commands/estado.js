@@ -6,7 +6,7 @@ module.exports = {
     nome: "estado",
     aliases: ["relacionamento", "meuestado"],
     descricao: "Ver ou alterar seu status de relacionamento.",
-    categoria: "geral",
+    categoria: "utilidades",
     exemplo: "estado solteiro\nstatus namorando @amigo",
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;

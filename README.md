@@ -4,10 +4,10 @@
 
 **🔗 Base de Código Original:** Esta implementação é 100% de autoria de CarsaiDev. Ao utilizá-la ou derivá-la, é fundamental manter os créditos ao autor original. O compartilhamento de conhecimento fortalece a comunidade de desenvolvimento.
 
-Um bot para WhatsApp robusto, construído com foco em performance, facilidade de manutenção e escalabilidade. Agora com **100+ comandos** organizados em 8 categorias, sistema de economia, downloads avançados e muito mais. Desenvolvido seguindo as melhores práticas para 2026, é a solução ideal para quem precisa de um sistema automatizado poderoso e estruturado.
+Um bot para WhatsApp robusto, construído com foco em performance, facilidade de manutenção e escalabilidade. Agora com **200+ comandos** organizados em 15 categorias, sistema de economia, downloads avançados, Bíblia/Alcorão completos e muito mais. Desenvolvido seguindo as melhores práticas para 2026, é a solução ideal para quem precisa de um sistema automatizado poderoso e estruturado.
 
 ![Version](https://img.shields.io/badge/version-0.1.0-blue)
-![Commands](https://img.shields.io/badge/comandos-100+-brightgreen)
+![Commands](https://img.shields.io/badge/comandos-200+-brightgreen)
 ![Node](https://img.shields.io/badge/node-%3E%3D18-green)
 ![License](https://img.shields.io/badge/license-ISC-orange)
 ![CarsaiDev](https://img.shields.io/badge/Made%20by-CarsaiDev-red)
@@ -16,7 +16,19 @@ Um bot para WhatsApp robusto, construído com foco em performance, facilidade de
 
 Esta versão é uma reescrita focada em **estabilidade**. As melhorias:
 
-### 🆕 ATUALIZAÇÃO MAIS RECENTE (multi-contas, fé & religião, marca CarsaiBot)
+### 🆕 ATUALIZAÇÃO MAIS RECENTE (206 comandos: Bíblia completa, ciência, esportes, saúde e mais)
+- ✅ **📚 De 129 para 206 comandos reais (724 nomes/aliases únicos, zero conflitos)** — o `!comandos`, `!menu` e o site agora contam com **206 comandos** em 15 categorias
+- ✅ **✝️ Bíblia completa em português (bible.helloao.org, Bíblia Livre):** `!biblia <ref|aleatoria|livros>`, `!salmo [n] [versos]`, `!proverbio [n]`, `!evangelho`, `!devocional` (versículo + reflexão do dia), `!oracao [tema]` (10 temas), `!dua [n]` (súplicas islâmicas), `!fe` (índice de todos os comandos de fé)
+- ✅ **🔬 Ciência & Espaço:** `!iss` (posição da Estação Espacial), `!astronautas` (quem está no espaço), `!lancamento` (próximos foguetões), `!lua` (fase da Lua, cálculo local), `!sol [cidade]` (nascer/pôr do sol), `!ar [cidade]` (qualidade do ar), `!populacao <país>`, `!covid [país]`, `!planeta [nome]`, `!numerofato <n>` (primo, romano, binário…), `!anofato <ano>` (história)
+- ✅ **⚽ Esportes:** `!futebol [liga]` (Premier League, Champions, Portugal… via ESPN) e `!nba`
+- ✅ **💚 Saúde:** `!imc` e `!agua` (hidratação por peso)
+- ✅ **🎮 Diversão & jogos:** `!quiz` (banca PT de cultura geral + OpenTDB), `!jokenpo`, `!loteria`, `!equipa` (divide nomes em times), `!charada`, `!bola8`, `!sorte`, `!verdade`, `!desafio`, `!nunca`, `!numerologia`, `!signo`, `!nomes`, `!dica`, `!citacao`, `!motivacao`, `!conselho`, `!chucknorris`, `!fato`, `!fatogato`, `!fatocao`, `!raposa`, `!pato`, `!pessoa` (identidade fictícia)
+- ✅ **🛠️ Utilidades:** `!cep`, `!ddd`, `!moedas` (Frankfurter/BCE), `!diasate`, `!idade`, `!fusos`, `!calendario`, `!contato`, `!regras`, `!reverter`, `!alternado`, `!fontes` (letras estilizadas), `!palavras`, `!hash` (SHA/MD5), `!binario`, `!morse`, `!receita` (TheMealDB com foto), `!cocktail` (TheCocktailDB), `!avatar` (DiceBear PNG), `!bandeira` (flagcdn)
+- ✅ **🔍 Pesquisa:** `!manga` e `!personagem` (AniList com capa), `!github` (perfil/repo), `!dicionario` (Dicionário Aberto PT)
+- ✅ **👥 Grupos:** `!grupoinfo`, `!setnome` (admin), `!resetlink` (admin), `!apagar` (deleta a mensagem respondida), `!reagir` (emoji na mensagem citada), `!perfil [@membro]`
+- ✅ **🧹 Categorias normalizadas** (`Download`→`download`, `musica`→`download`, `midia/voz/figurinhas`→`multimidia`, `conversao/geral`→`utilidades`, `interacao`→`diversao`) e novas entradas no `!menu` (Ciência & Espaço, Esportes, Saúde)
+
+### ATUALIZAÇÃO ANTERIOR (multi-contas, fé & religião, marca CarsaiBot)
 - ✅ **📱 MULTI-CONTAS (multi-device) de verdade** — o bot agora corre **vários números de WhatsApp no MESMO processo**. A conta principal + contas extra (`database/accounts.json`), cada uma com sessão própria em `lib/sessions/<id>/` (a sessão antiga `lib/session_data` é **migrada automaticamente** — nada de re-escanear QR)
   - **No chat (só donos):** `!contas` (lista), `!contas add 258840000000` (pede código de pareamento e mostra no chat), `!contas rm <número|id>`, `!contas limpar <número|id>`, `!contas reiniciar <número|id>` — aliases `!conta`, `!numeros`, `!accounts`, `!multiconta`
   - **No site:** a página **"Números & contas"** (`/contas`, antiga `/conectar` que agora faz 301) mostra um cartão por conta com QR ao vivo, código de pareamento, estado, último erro e ações (pedir código, limpar sessão, reconectar, **remover conta**)

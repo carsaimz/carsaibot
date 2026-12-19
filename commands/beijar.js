@@ -4,7 +4,7 @@ module.exports = {
     nome: "beijar",
     aliases: ["beijo", "kiss"],
     descricao: "Beijar outro usuário.",
-    categoria: "interacao",
+    categoria: "diversao",
     exemplo: "beijar @amigo",
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;

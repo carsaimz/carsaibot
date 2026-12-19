@@ -42,8 +42,8 @@ function normalizar(t) {
 module.exports = {
     nome: "versiculo",
     descricao: "Versículo da Bíblia em português (Bíblia Livre)",
-    categoria: "informacao",
-    aliases: ["biblia", "bible", "verso"],
+    categoria: "religiao",
+    aliases: ["verso", "vv"],
     exemplo: "!versiculo João 3:16",
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;

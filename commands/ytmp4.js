@@ -39,7 +39,7 @@ module.exports = {
     nome: "ytmp4",
     aliases: ["mp4", "videoyt4"],
     descricao: "Baixa vídeos do YouTube em formato MP4.",
-    categoria: "Download",
+    categoria: "download",
     exemplo: `${config.prefix}ytmp4 https://youtube.com/watch?v=VIDEO_ID 360p`,
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;

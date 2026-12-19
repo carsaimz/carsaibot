@@ -39,7 +39,7 @@ module.exports = {
     nome: "fb",
     aliases: ["facebookvideo"],
     descricao: "Baixa vídeos do Facebook.",
-    categoria: "Download",
+    categoria: "download",
     exemplo: `${config.prefix}facebook https://facebook.com/video`,
     executar: async (sock, msg, args) => {
         const from = msg.key.remoteJid;

@@ -22,7 +22,7 @@ function emojiParaCodigoTwemoji(emoji) {
 module.exports = {
     nome: "semoji",
     descricao: "Converte emoji em figurinha",
-    categoria: "figurinhas",
+    categoria: "multimidia",
     aliases: ["emoji", "emojisticker", "emojis"],
     exemplo: "!semoji 😀",
     executar: async (sock, msg, args) => {

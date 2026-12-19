@@ -69,7 +69,7 @@ function jpegDimensoes(buffer) {
 module.exports = {
     nome: "topdf",
     descricao: "Converte imagem em PDF",
-    categoria: "conversao",
+    categoria: "utilidades",
     aliases: ["parapdf", "imgpdf", "imagempdf"],
     exemplo: "!topdf (respondendo a uma imagem)",
     executar: async (sock, msg, args) => {

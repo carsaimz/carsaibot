@@ -16,7 +16,7 @@ const config = require('../configuration');
 module.exports = {
     nome: "letra",
     descricao: "Procura a letra de uma música (artista; música)",
-    categoria: "musica",
+    categoria: "download",
     aliases: ["lyrics", "letras", "lirica"],
     exemplo: "!letra Coldplay; Yellow",
     executar: async (sock, msg, args) => {

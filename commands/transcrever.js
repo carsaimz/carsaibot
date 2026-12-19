@@ -17,7 +17,7 @@ const config = require('../configuration');
 module.exports = {
     nome: "transcrever",
     descricao: "Transcreve nota de voz em texto (STT)",
-    categoria: "voz",
+    categoria: "multimidia",
     aliases: ["stt", "transcricao", "transcribe"],
     exemplo: "!transcrever (respondendo a um áudio)",
     executar: async (sock, msg, args) => {

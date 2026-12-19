@@ -4,7 +4,7 @@ module.exports = {
     nome: "toimg",
     aliases: ["toimage", "paraimg"],
     descricao: "Converte figurinha em imagem",
-    categoria: "midia",
+    categoria: "multimidia",
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         

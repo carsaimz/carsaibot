@@ -4,6 +4,28 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-19 (onda 11 — 206 comandos: Bíblia completa, ciência, esportes, saúde e mais)
+
+### Adicionado
+
+- **77 comandos novos (129 → 206 reais)** — o `!comandos`, `!menu`, `!about` e a página "Comandos" do site agora mostram **206 comandos** em **15 categorias** normalizadas, com **724 nomes/aliases únicos sem conflitos** (`scripts/verificar-conflitos.js`).
+  - **✝️ Bíblia completa (bible.helloao.org — Bíblia Livre em português):** `!biblia` (passagem por referência, intervalo até 10 versos, capítulo resumido, `aleatoria` entre 80+ passagens clássicas, lista de livros), `!salmo` (aleatório entre clássicos ou capítulo/versos), `!proverbio`, `!evangelho` (só os 4 Evangelhos), `!devocional` (versículo do dia + reflexão rotativa, muda a cada dia), `!oracao` (10 temas: manhã, noite, família, trabalho, viagem, cura, gratidão, dificuldade, filhos, paz + negócios/estudo), `!dua` (15 súplicas islâmicas com árabe + tradução), `!fe` (índice de toda a categoria de fé). O `!versiculo` deixa de reivindicar o alias `biblia` (agora aponta para o comando completo).
+  - **🔬 Ciência & Espaço:** `!iss` (posição ao vivo), `!astronautas` (pessoas no espaço), `!lancamento` (próximos foguetões, thespacedevs), `!lua` (fase por cálculo astronómico local, sem API), `!sol` (nascer/pôr por cidade ou coordenadas), `!ar` (qualidade do ar PM2.5/PM10), `!populacao` (histórico por país), `!covid` (disease.sh), `!planeta` (ficha dos 8 planetas), `!numerofato` (primo/quadrado/romano/binário/divisores, calculado localmente), `!anofato` (banca histórica com foco em Moçambique).
+  - **⚽ Esportes:** `!futebol [liga]` (ESPN: premier, champions, portugal, laliga…), `!nba`.
+  - **💚 Saúde:** `!imc`, `!agua` (meta diária por peso).
+  - **🎮 Diversão & jogos:** `!quiz` (12 perguntas PT de cultura geral + OpenTDB EN como extra, com resposta por `!quiz A-D`), `!jokenpo`, `!loteria`, `!equipa`, `!charada` (40 charadas com `!charada resposta`), `!bola8`, `!sorte`, `!verdade`/`!desafio`/`!nunca`, `!numerologia`, `!signo`, `!nomes`, `!dica` (20 dicas), `!citacao`, `!motivacao`, `!conselho` (adviceslip), `!chucknorris`, `!fato` (uselessfacts), `!fatogato`/`!fatocao`, `!raposa`/`!pato` (imagens), `!pessoa` (randomuser com foto).
+  - **🛠️ Utilidades:** `!cep` (ViaCEP), `!ddd` (BrasilAPI), `!moedas` (Frankfurter/BCE com conversão), `!diasate`, `!idade` (exata + próximo aniversário), `!fusos` (10 cidades), `!calendario` (grade do mês), `!contato`, `!regras`, `!reverter`, `!alternado`, `!fontes` (4 estilos unicode), `!palavras`, `!hash` (SHA-256/SHA-1/MD5), `!binario` (bidirecional), `!morse` (bidirecional), `!receita` (TheMealDB com foto e ingredientes), `!cocktail` (TheCocktailDB), `!avatar` (DiceBear PNG), `!bandeira` (flagcdn 1280px).
+  - **🔍 Pesquisa:** `!manga`/`!personagem` (AniList GraphQL com capa, o Jikan estava inacessível), `!github` (perfil e repositório), `!dicionario` (Dicionário Aberto).
+  - **👥 Grupos:** `!grupoinfo`, `!setnome`, `!resetlink`, `!apagar`, `!reagir`, `!perfil`.
+- `lib/api.js` — helpers partilhados para APIs públicas (User-Agent próprio contra 403, `getJSON` com fallback entre várias URLs, timeout, download de imagens) e `lib/biblia-livros.js` (mapa de livros USFM + 80 passagens clássicas partilhado pelos comandos da Bíblia).
+
+### Alterado
+
+- **Categorias normalizadas** em 16 comandos antigos: `Download`→`download`, `musica`→`download`, `midia`/`voz`/`figurinhas`→`multimidia`, `conversao`/`geral`→`utilidades`, `interacao`→`diversao`. Novos títulos no `!menu`: Ciência & Espaço, Esportes, Saúde.
+- **Conflitos de alias resolvidos** (o carregador sobrescreve em silêncio): `suporte` (ajuda) liberado para `!contato`, `bola8`/`oracao`/`signo`/`zodiaco`/`letras`/`exchange`/`foto perfil` redistribuídos para os comandos certos.
+- `scripts/teste-novos-comandos.js`: **75 testes funcionais** (mock de socket) contra as APIs reais — todos passam. `scripts/teste-novas-apis.js` valida os endpoints antes de incluir.
+
+
 ## [0.1.0] - 2026-12-19 (onda 10 — sessão sobrevive a reinícios, fim do "desconecta sozinho", ícone simples)
 
 ### Corrigido

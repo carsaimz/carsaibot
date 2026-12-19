@@ -4,7 +4,7 @@ module.exports = {
     nome: "audio",
     aliases: ["converteraudio", "audioformatos"],
     descricao: "Converte áudio para diferentes formatos",
-    categoria: "midia",
+    categoria: "multimidia",
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
         

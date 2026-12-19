@@ -2,7 +2,7 @@ const config = require('../configuration');
 
 module.exports = {
     nome: "pergunta",
-    aliases: ["ask", "bola8"],
+    aliases: ["ask", "perguntar"],
     descricao: "Faz uma pergunta e o bot responde (apenas respostas simuladas, não reais)",
     categoria: "diversao",
     exemplo: "Devo sair hoje?",

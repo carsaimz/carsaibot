@@ -14,7 +14,7 @@ const config = require('../configuration');
 module.exports = {
     nome: "roubar",
     descricao: "Cria figurinha com seu nome no pacote (take)",
-    categoria: "figurinhas",
+    categoria: "multimidia",
     aliases: ["take", "wm", "pack", "robar"],
     exemplo: "!roubar <nome do pacote>",
     executar: async (sock, msg, args) => {

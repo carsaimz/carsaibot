@@ -11,7 +11,7 @@ const { footer } = require('../lib/utils');
 module.exports = {
     nome: "base64",
     descricao: "Codifica ou decodifica Base64",
-    categoria: "conversao",
+    categoria: "utilidades",
     aliases: ["b64"],
     exemplo: "!base64 <texto> | !base64 decod <código>",
     executar: async (sock, msg, args) => {

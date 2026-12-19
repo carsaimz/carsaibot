@@ -12,7 +12,7 @@ function formatCommand(command) {
 module.exports = {
     nome: 'spotify',
     descricao: 'Mostra informações públicas de uma faixa do Spotify',
-    categoria: 'musica',
+    categoria: "download",
     aliases: ['spoti'],
     exemplo: `${config.prefix}spotify https://open.spotify.com/track/ID`,
     executar: async (sock, msg, args) => {
