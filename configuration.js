@@ -104,8 +104,11 @@ module.exports = {
 
     // ===================== RESTRIÇÕES DE GRUPO =====================
     // Se true, só responde comandos em grupos onde o bot é administrador.
-    // Privado sempre responde. Padrão: true (regra do projeto).
-    requireBotAdminInGroups: envBool('REQUIRE_BOT_ADMIN', true),
+    // Privado sempre responde. Padrão: FALSE — o bot responde em TODOS os
+    // grupos (admin ou não). Ligue isto apenas se quiser o modo restrito
+    // (ex.: bot dedicado a gerir grupos). Muda também no site (Configurações)
+    // ou no chat com "!config requireBotAdminInGroups nao".
+    requireBotAdminInGroups: envBool('REQUIRE_BOT_ADMIN', false),
 
     // Se true, o bot só responde a admins de grupo (quando aplicável)
     onlyAdminMode: envBool('ONLY_ADMIN_MODE', false),

@@ -127,7 +127,7 @@ Chaves principais (todas editáveis no site também):
 | `commandCooldown` / `maxCommandsPerMinute` | número | Anti-spam por usuário e por chat |
 | `autoSticker` | sim/nao | Responder "s" em mídia com figurinha |
 | `antilink` | sim/nao | Anti-link global em grupos |
-| `requireBotAdminInGroups` | sim/nao | Só responder em grupos onde é admin |
+| `requireBotAdminInGroups` | sim/nao | Exigir admin para responder em grupos (padrão **não** — responde em todos os grupos) |
 | `onlyAdminMode` | sim/nao | Só admins usam comandos |
 | `allowNewsletters` | sim/nao | Atuar nos canais registados |
 | `boasVindas` | sim/nao | Boas-vindas/despedida em grupos |

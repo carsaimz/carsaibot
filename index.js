@@ -198,7 +198,40 @@ function checkChatRate(jid) {
     return true;
 }
 
-// Consulta se o bot é admin no grupo, com cache de 10 minutos
+// Consulta se o bot é admin no grupo, com cache (adminCacheTTL segundos).
+// IMPORTANTE (LID): no WhatsApp atual os participantes dos grupos vêm
+// frequentemente como LID (@lid) em vez de JID de telefone
+// (@s.whatsapp.net). Comparar apenas "botNumber" falha e o bot achava que
+// nunca era admin. Aqui comparamos TODAS as identidades do bot (telefone e
+// LID, com e sem sufixo de device) contra todas as identidades do
+// participante (p.id, p.phoneNumber, p.lid).
+function idsDeBot(sock, botNumber) {
+    // Devolve { telefone, lid } do bot, sem sufixo de device.
+    const limpar = (v) => (v ? String(v).split(':')[0] : '');
+    const telefone = limpar(botNumber) || limpar(sock.user?.id);
+    const lid = limpar(sock.user?.lid);
+    return { telefone: telefone.split('@')[0], lid: lid.split('@')[0] };
+}
+
+function ehAdminComoBot(idsBot, participante) {
+    // Cada identidade possível do participante admin, comparada no MESMO
+    // espaço de IDs: @lid só contra o LID do bot, @s.whatsapp.net só contra
+    // o número de telefone do bot.
+    const ids = [participante.id, participante.lid, participante.phoneNumber].filter(Boolean);
+    for (const id of ids) {
+        const base = String(id).split(':')[0];
+        const numero = base.split('@')[0];
+        if (base.endsWith('@lid')) {
+            if (idsBot.lid && numero === idsBot.lid) return true;
+        } else {
+            if (idsBot.telefone && numero === idsBot.telefone) return true;
+            // phoneNumber pode vir com domínio @c.us ou @s.whatsapp.net
+            if (/@(s\.whatsapp\.net|c\.us)$/.test(base) && numero === idsBot.telefone) return true;
+        }
+    }
+    return false;
+}
+
 async function isBotGroupAdmin(sock, jid, botNumber) {
     const cached = adminCache.get(jid);
     if (cached && Date.now() < cached.expires) return cached.isAdmin;
@@ -208,10 +241,10 @@ async function isBotGroupAdmin(sock, jid, botNumber) {
         adminCache.set(jid, { isAdmin: false, expires: Date.now() + 30000 });
         return false;
     }
-    const admins = metadata.participants
+    const idsBot = idsDeBot(sock, botNumber);
+    const isAdmin = metadata.participants
         .filter(p => p.admin === 'admin' || p.admin === 'superadmin')
-        .map(p => p.id);
-    const isAdmin = admins.includes(botNumber);
+        .some(p => ehAdminComoBot(idsBot, p));
     adminCache.set(jid, { isAdmin, expires: Date.now() + (config.adminCacheTTL * 1000) });
     return isAdmin;
 }

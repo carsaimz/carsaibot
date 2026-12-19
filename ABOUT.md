@@ -37,7 +37,7 @@ O CarsaiBot é um **bot completo para WhatsApp** criado em Moçambique, parte do
 - **Islamismo**: Alcorão árabe + português (`!alcorao`), hadiths autênticos (`!hadith`), horários de oração (`!salat`), calendário Hijri (`!hijri`), direção de Meca (`!qibla`), súplicas (`!dua`), índice de fé (`!fe`).
 
 ### 👥 Gestão de grupos
-Abrir/fechar, adicionar/remover membros, promover/rebaixar admins, anti-link automático, descrição, boas-vindas/despedida (ligáveis no site), marcar todos. Regra do projeto: **só responde em grupos onde é administrador**.
+Abrir/fechar, adicionar/remover membros, promover/rebaixar admins, anti-link automático, descrição, boas-vindas/despedida (ligáveis no site), marcar todos. **Responde em todos os grupos por padrão**; se quiser o modo restrito (só onde é administrador), ligue `requireBotAdminInGroups` no site (Configurações) ou com `!config` no chat.
 
 ### 📥 Downloads
 YouTube (MP3/MP4), TikTok, Instagram, Facebook, Spotify, MediaFire, Mega, Google Drive, Pinterest, imagens/vídeos/áudios, conversões (sticker → imagem, áudio → MP3, texto → PDF).

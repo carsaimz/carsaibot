@@ -6,6 +6,19 @@ Todas as mudanças notáveis deste projeto são documentadas neste arquivo.
 
 ---
 
+## [0.2.1] - 2026-12-19 — Bot volta a responder nos grupos
+
+### Corrigido
+
+- **O bot ignorava TODAS as mensagens nos grupos.** O portão de grupo (`requireBotAdminInGroups`) vinha **ligado por padrão** e o bot só falava onde fosse administrador — fora disso, silêncio total (o log dizia apenas "bot nao e admin"). Agora o padrão é **falso**: o bot responde em **todos os grupos**, admin ou não. O modo restrito continua disponível para quem o quiser, em três lugares: painel web (Configurações → `requireBotAdminInGroups`), chat (`!config requireBotAdminInGroups sim|nao`) ou variável `REQUIRE_BOT_ADMIN`.
+- **Admin do bot não era reconhecido nos grupos (bug de LID).** No WhatsApp atual os participantes dos grupos aparecem como **LID** (`@lid`) e não como número (`@s.whatsapp.net`); a comparação antiga (`admins.includes(botNumber)`) nunca batia — mesmo com o bot promovido a admin, o modo restrito o deixaria mudo. A verificação agora compara **todas as identidades** (telefone e LID do bot, com/sem sufixo de device) contra todas as identidades do participante (`p.id`, `p.lid`, `p.phoneNumber`), cada uma no seu espaço de IDs.
+
+### Documentação
+
+- `DOCUMENTATION.md` atualizado para refletir o novo padrão (`requireBotAdminInGroups = não` por padrão) e explicar o reconhecimento LID.
+
+---
+
 ## [0.2.0] - 2026-12-19 — Aluguel/duração de sessão + site de contas funcional
 
 ### Adicionado
