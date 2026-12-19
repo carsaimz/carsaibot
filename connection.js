@@ -82,7 +82,11 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
     const sock = makeWASocket({
         ...(version ? { version } : {}),
         logger: silentLogger,
-        printQRInTerminal: true,
+        // QR NO TERMINAL DESLIGADO: o QR infinito travava deploys (logs
+        // inundados de QR) e atrapalhava o painel. O QR passa a existir
+        // SÓ quando o dono pede no painel web (botão "Gerar QR"); no
+        // arranque o bot pede CÓDIGO DE PAREAMENTO pelo número.
+        printQRInTerminal: false,
         auth: {
             creds: state.creds,
             keys: makeCacheableSignalKeyStore(state.keys, silentLogger),
@@ -104,8 +108,18 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
         if (botstate.getSocket(accountState.id) !== sock) return;
         const { connection, qr } = update;
         if (qr) {
-            botstate.setQr(qr, accountState);
-            verticalLog({ event: 'PAREAMENTO', text: `[${accountState.id}] QR gerado. Escaneie pelo painel web ou terminal.` });
+            // QR SÓ QUANDO PEDIDO: o Baileys emite um QR novo a cada ~20s
+            // enquanto a conta não está pareada — não dependemos de nós.
+            // Guardamos o QR cru em silêncio e SÓ o transformamos em imagem
+            // quando o dono pede no painel (botstate.pedirQr). Sem pedido,
+            // um aviso único por tentativa de conexão — nunca QR infinito.
+            accountState.qrRaw = qr;
+            if (accountState.pedirQr) {
+                botstate.setQr(qr, accountState);
+            } else if (!accountState.qrAvisado) {
+                accountState.qrAvisado = true;
+                verticalLog({ event: 'PAREAMENTO', text: `[${accountState.id}] Sessão ausente — pareie pelo painel web: informe o número e use o CÓDIGO DE PAREAMENTO (o QR só é gerado se você clicar em "Gerar QR").` });
+            }
         }
         if (connection === 'connecting') botstate.setStatus('conectando', {}, accountState);
         if (connection === 'open') {
@@ -122,11 +136,12 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
                 : undefined;
             const motivo = update.lastDisconnect?.error?.message || (code != null ? `código ${code}` : '');
             botstate.setStatus('reconectando', motivo ? { error: motivo } : {}, accountState);
+            accountState.qrAvisado = false; // próxima tentativa avisa 1 vez de novo
         }
     });
 
-    // Sem sessão registrada: pede código de pareamento OU espera o QR
-    // (em hospedagem sem terminal o QR do painel é o fallback automático).
+    // Sem sessão registrada: pede CÓDIGO DE PAREAMENTO (nunca QR
+    // automático — o QR só existe se o dono pedir no painel web).
     if (!sock.authState?.creds?.registered) {
         let phoneNumber = numeroParear || config.botNumber;
 
@@ -136,16 +151,20 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
             try {
                 phoneNumber = await question('Digite o numero do WhatsApp (ex: 258834888228):\n> ');
             } catch (_) {
-                phoneNumber = ''; // terminal fechado: cai para o QR
+                phoneNumber = ''; // terminal fechado: segue sem QR, pareia pelo painel
             }
         }
 
         if (phoneNumber) {
             // O Baileys precisa de alguns segundos para o websocket abrir
-            // antes de aceitar o pedido de pareamento.
+            // antes de aceitar o pedido de pareamento. CÓDIGO, não QR:
+            // este é o comportamento pedido para arranque e para deploy.
+            verticalLog({ event: 'PAREAMENTO', text: `[${accountState.id}] Pedindo código de pareamento para +${phoneNumber} (digite no WhatsApp: Aparelhos ligados -> Ligar com número de telefone).` });
             setTimeout(() => {
                 requestPairing(sock, phoneNumber, accountState).catch(() => {});
             }, 3000);
+        } else {
+            verticalLog({ event: 'PAREAMENTO', text: `[${accountState.id}] Sem número configurado. Abra o painel web -> Números & contas, informe o número e peça o código de pareamento (ou defina BOT_NUMBER).` });
         }
     }
 

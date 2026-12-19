@@ -416,6 +416,50 @@ code {
 .cb-qr-wrap { min-height: 220px; display: flex; align-items: center; justify-content: center; }
 .cb-qr-wrap img { width: 100%; max-width: 280px; border-radius: 12px; border: 1px solid var(--border); }
 .cb-qr-vazio { color: var(--muted); font-size: .86rem; text-align: center; padding: 2rem 1rem; }
+.cb-qr-wrap .cb-qr-vazio + .cb-btn { margin-top: .4rem; }
+
+/* ═══════════ BANNER OFICIAL (hero da home) ═══════════ */
+.cb-hero {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    min-height: 170px;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: flex-end;
+    background: #04070c;
+}
+.cb-hero-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+}
+.cb-hero-sombra {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, rgba(4, 7, 12, .82) 0%, rgba(4, 7, 12, .45) 55%, rgba(4, 7, 12, .15) 100%);
+}
+.cb-hero-conteudo {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    padding: 1.1rem 1.3rem;
+}
+.cb-hero-logo { width: 64px; height: 64px; border-radius: 16px; border: 2px solid rgba(255,255,255,.35); flex-shrink: 0; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+.cb-hero-titulo { margin: 0; font-size: 1.45rem; font-weight: 800; color: #fff; letter-spacing: -.02em; text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+.cb-hero-sub { margin: .15rem 0 0; color: #c6cfdd; font-size: .88rem; max-width: 46ch; text-shadow: 0 2px 12px rgba(0,0,0,.55); }
+@media (max-width: 640px) {
+    .cb-hero { min-height: 140px; }
+    .cb-hero-logo { width: 52px; height: 52px; }
+    .cb-hero-titulo { font-size: 1.2rem; }
+    .cb-hero-sub { font-size: .78rem; }
+}
 
 .cb-pairing-code {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

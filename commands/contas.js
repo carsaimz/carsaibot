@@ -86,7 +86,7 @@ module.exports = {
             linhas.push('');
             linhas.push('No celular desse número: Ajustes > Dispositivos conectados > Conectar um dispositivo > "Conectar com número de telefone".');
             if (r.erro) linhas.push(`⚠️ Erro ao pedir código: ${r.erro} — tente !contas reiniciar ${r.conta.id}`);
-            linhas.push('Você também pode escanear o QR no painel web (página "Números").');
+            linhas.push('No painel web (página "Números") você também pode gerar o QR manualmente, só se quiser (botão "Gerar QR" — o QR nunca é gerado sozinho).');
             return sock.sendMessage(from, { text: linhas.join('\n') + footer() }, { quoted: msg });
         }
 
@@ -111,7 +111,7 @@ module.exports = {
                 return sock.sendMessage(from, { text: `❌ ${r.motivo || 'Falha ao limpar a sessão.'}${footer()}` }, { quoted: msg });
             }
             return sock.sendMessage(from, {
-                text: `🧹 Sessão limpa! A conta vai reiniciar e mostrar novo QR/código de pareamento (no painel web e no chat via !contas).${footer()}`
+                text: `🧹 Sessão limpa! A conta volta ao pareamento: peça o CÓDIGO de pareamento (no chat ou no painel web). O QR só é gerado se você pedir no painel (botão "Gerar QR").${footer()}`
             }, { quoted: msg });
         }
 

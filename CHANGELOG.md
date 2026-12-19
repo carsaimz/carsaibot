@@ -4,6 +4,21 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-19 (onda 12 — QR só quando pedir + código de pareamento no arranque + banner/logo oficiais)
+
+### Alterado
+
+- **FIM DO QR INFINITO (o QR só existe quando o dono pede):** o bot deixou de imprimir QR no terminal (`printQRInTerminal: false`) e deixou de guardar/exibir QR no painel por conta própria. O Baileys ainda recebe o QR rotativo do servidor (a cada ~20s, quando a conta não está pareada), mas ele fica guardado em silêncio (`botstate.qrRaw`) e SÓ vira imagem quando o dono clica **"Gerar QR"** (endpoint `POST /api/accounts/:id/qr`, instantâneo se já houver QR cru; **"Fechar"** esconde, `DELETE` do mesmo endpoint). Enquanto não há pedido, aparece UM aviso por tentativa de conexão — nunca mais um QR novo a cada 3-5 segundos.
+- **Arranque sem sessão = CÓDIGO DE PAREAMENTO, não QR:** no primeiro boot (ou após limpeza/desvinculação) o bot pede o **código de pareamento de 8 dígitos** para o número conhecido (número registado, `BOT_NUMBER` ou digitado no terminal do Termux/PC) e mostra as instruções ("Aparelhos ligados → Ligar com número de telefone"). Sem número configurado e sem terminal, ele só avisa para parear pelo painel web — **nunca gera QR sozinho**.
+- **Deploy que não trava mais:** a geração de QR no terminal inundava os logs da plataforma e fazia o deploy parecer parado. Com o QR desligado por defeito, o arranque em hospedagem é limpo e o painel sobe de imediato; a sessão continua sobrevivendo a reinícios/deploy (só `loggedOut`/401 ou limpeza pelo dono apagam).
+- **Site: atualização das contas sem atrapalhar:** a página "Números & contas" deixou de redesenhar tudo a cada 5s (o que apagava o que se estava digitando). Agora só redesenha quando algo muda de verdade (assinatura de estado) E enquanto você digita num formulário dos cartões nada é redesenhado (aplica ao sair do campo).
+- **QR no painel só sob pedido:** no cartão de cada conta o QR aparece com hora de geração + botões **Atualizar** e **Fechar**; sem QR pedido, o cartão recomenda o código de pareamento e mostra o botão "Gerar QR". Textos do site, do `!contas` e dos logs alinhados ("código de pareamento é o caminho; QR é opcional").
+
+### Adicionado
+
+- **Banner e logo oficiais (imagens do dono):** `assets/banner.jpg` (HUD azul futurista) como **banner do site** (hero da Visão geral com logo por cima) e `assets/logo.jpg` (robô CarsaiBot) como **logo/ícone oficial**: favicon, marca da barra lateral, login, rodapé e imagem enviada nos **menus do WhatsApp** (`config.logo`, substitui o antigo carsaibot.png). Servidos por `/assets/logo.jpg` e `/assets/banner.jpg`.
+
+
 ## [0.1.0] - 2026-12-19 (onda 11 — 206 comandos: Bíblia completa, ciência, esportes, saúde e mais)
 
 ### Adicionado

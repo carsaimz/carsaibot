@@ -340,13 +340,14 @@ function reiniciarComSessaoNova(id, motivo, { backup = true } = {}) {
     console.log(colors.error(`[CONEXAO] ${prefixo}${motivo}`));
     console.log(colors.warning(
         limpa
-            ? `[CONEXAO] ${prefixo}Sessão removida${backup ? ' (cópia guardada na lixeira)' : ''}. Gerando novo pareamento (QR/código no painel web)...`
+            ? `[CONEXAO] ${prefixo}Sessão removida${backup ? ' (cópia guardada na lixeira)' : ''}. Novo pareamento pelo painel web: informe o número e use o CÓDIGO DE PAREAMENTO (QR só se pedir).`
             : `[CONEXAO] ${prefixo}Vou tentar reconectar mesmo assim...`
     ));
     stats.pushLog('warning', `${prefixo}Sessão limpa (${motivo})${backup ? ' — cópia na lixeira' : ''}`);
 
     // Fecha o socket antigo e sobe um novo dentro do mesmo processo:
-    // o painel web continua no ar com o QR novo pronto para parear.
+    // o painel web continua no ar; o pareamento (código/QR sob pedido)
+    // fica disponível no navegador sem tocar no terminal.
     try { if (rt.sock) rt.sock.end(new Error(motivo)); } catch (_) { /* já fechado */ }
 
     setTimeout(() => {
@@ -757,7 +758,8 @@ const contasAPI = {
         const resultado = await iniciarConta(r.conta.id, { numeroParear: r.conta.numero });
         const accountState = botstate.getAccountState(r.conta.id);
         // O código chega ~3s depois (pedido automático); o comando responde
-        // com o estado atual — o painel também mostra QR da conta nova.
+        // com o estado atual — o painel também pode gerar QR da conta nova
+        // SE o dono clicar em "Gerar QR".
         await new Promise(res => setTimeout(res, 6000));
         return {
             ok: true,
