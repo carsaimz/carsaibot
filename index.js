@@ -3,19 +3,21 @@
  *
  * Fluxo: validação de configuração -> conexão WhatsApp (uma conta ou
  * VÁRIAS em multi-device) -> carga de comandos -> registro de handlers
- * -> reconexão automática com backoff + AUTO-LIMPEZA de sessão.
+ * -> reconexão automática com backoff, SEMPRE preservando a sessão.
  *
  * Novidades (0.1.0):
  * - MULTI-CONTA: a conta principal + contas extra (!contas add <número>
  *   no chat, ou no painel web). Cada número tem sessão, socket e fila
  *   anti-ban próprios; tudo corre no mesmo processo.
- * - AUTO-LIMPEZA DE SESSÃO EM QUALQUER QUEDA INICIAL: se o bot arranca e
- *   a conexão fecha N vezes seguidas sem nunca ter aberto (ex: erro de
- *   "foi desconectado" logo no arranque), a sessão é limpa
- *   automaticamente e o bot volta ao pareamento (QR/código), sem o dono
- *   precisar apagar ficheiros à mão.
- * - Sessões mortas (loggedOut/forbidden/badSession/multideviceMismatch)
- *   continuam a ser limpas de imediato, agora por CONTA.
+ * - SESSÃO SÓ MORRE NA DESVINCULAÇÃO: a sessão em disco sobrevive a
+ *   reinícios, quedas de rede e falhas de arranque. Só é limpa quando o
+ *   WhatsApp informa loggedOut (401) = número desvinculado, ou quando o
+ *   dono pede no painel/comando — e nesse caso vai para uma lixeira
+ *   recuperável (lib/sessions/.lixeira).
+ * - FIM DO EFEITO "SERRA" (desconecta sozinho): cada socket tem uma
+ *   geração; eventos de sockets antigos são ignorados e nenhum timer de
+ *   reconexão sobrevive a um arranque novo — nunca há dois sockets para
+ *   a mesma conta (que era o que gerava connectionReplaced em loop).
  * - Reconexão centralizada: todas as quedas recriam o socket e reanexam
  *   todos os comandos; backoff exponencial; encerramento gracioso.
  */
@@ -38,10 +40,13 @@ const { DisconnectReason } = require('@whiskeysockets/baileys');
 const fs = require('fs');
 const path = require('path');
 
-// Quantas tentativas falhadas SEM NUNCA ter aberto a conexão disparam a
-// limpeza automática da sessão no arranque (erro de "foi desconectado"
-// logo no início = sessão stale/corrompida => novo pareamento).
-const MAX_FALHAS_ARRANQUE = 3;
+// PRINCÍPIO DA CONEXÃO (pedido do dono):
+//   • A sessão em disco SOBREVIVE a reinícios, quedas de rede e falhas de
+//     arranque — NUNCA é limpa por tentativas falhadas.
+//   • Só é limpa quando o número é DESVINCULADO do WhatsApp
+//     (DisconnectReason.loggedOut / 401) ou quando o dono pede no
+//     painel/comando. Nesse caso é guardada numa "lixeira" por conta,
+//     para recuperação manual se um dia for preciso.
 
 // ===================== BANCO DE DADOS DE GRUPOS =====================
 const dbPath = path.join(__dirname, 'database', 'groups.json');
@@ -125,8 +130,8 @@ const state = {
     shuttingDown: false,
 };
 
-// Runtime de CADA conta: id -> { sock, reconnectAttempts, reconnectTimer,
-// isReconnecting, shuttingDownLocal }
+// Runtime de CADA conta: id -> { sock, geracao, reconnectAttempts,
+// reconnectTimer, isReconnecting, shuttingDownLocal }
 const contasRuntime = new Map();
 
 const MAX_BACKOFF_MS = 5 * 60 * 1000; // 5 minutos entre tentativas
@@ -137,6 +142,7 @@ function runtimeConta(id) {
         contasRuntime.set(chave, {
             id: chave,
             sock: null,
+            geracao: 0,          // sobe a cada socket novo; eventos velhos são ignorados
             reconnectAttempts: 0,
             reconnectTimer: null,
             isReconnecting: false,
@@ -242,7 +248,6 @@ function validateConfig() {
 function scheduleReconnectConta(id, motivo) {
     if (state.shuttingDown) return;
     const rt = runtimeConta(id);
-    const accountState = botstate.getAccountState(id);
     if (rt.isReconnecting) return;
 
     rt.isReconnecting = true;
@@ -250,17 +255,8 @@ function scheduleReconnectConta(id, motivo) {
     const delay = Math.min(5000 * Math.pow(2, rt.reconnectAttempts - 1), MAX_BACKOFF_MS);
 
     const prefixo = id === 'main' ? '' : `[${id}] `;
-    console.log(colors.warning(`[CONEXAO] ${prefixo}${motivo}. Reconectando em ${Math.round(delay / 1000)}s (tentativa ${rt.reconnectAttempts})...`));
-
-    // ===== AUTO-LIMPEZA NO ARRANQUE =====
-    // Se a conta ainda NUNCA chegou a abrir a conexão e falhou várias
-    // vezes seguidas, a sessão em disco está stale/corrompida — limpa
-    // automaticamente e volta ao pareamento (o erro "foi desconectado"
-    // logo no arranque já não pede limpeza manual).
-    if (accountState && !accountState.conectouUmaVez && rt.reconnectAttempts >= MAX_FALHAS_ARRANQUE) {
-        console.log(colors.warning(`[CONEXAO] ${prefixo}${rt.reconnectAttempts} tentativas sem conectar — sessão parece inválida.`));
-        return reiniciarComSessaoNova(id, `${MAX_FALHAS_ARRANQUE} tentativas de arranque falhadas sem conectar (sessão inválida)`);
-    }
+    console.log(colors.warning(`[CONEXAO] ${prefixo}${motivo}. A sessão foi PRESERVADA. Reconectando em ${Math.round(delay / 1000)}s (tentativa ${rt.reconnectAttempts})...`));
+    stats.pushLog('warning', `${prefixo}${motivo} — sessão preservada, reconexão em ${Math.round(delay / 1000)}s`);
 
     rt.reconnectTimer = setTimeout(() => {
         rt.isReconnecting = false;
@@ -268,17 +264,51 @@ function scheduleReconnectConta(id, motivo) {
     }, delay);
 }
 
-// ===================== SESSÃO AUTO-LIMPA NA DESCONEXÃO =====================
-// Quando o WhatsApp encerra a sessão de uma conta (logout, banimento,
-// sessão inválida) OU o arranque falha repetidamente, a sessão dessa
-// conta é removida do disco e o socket recomeça exibindo QR/código de
-// pareamento (também no painel web). O bot NUNCA termina.
-// Codigos que exigem novo pareamento (Baileys DisconnectReason):
-//   loggedOut 401 | forbidden 403 | badSession 500 | multideviceMismatch 411
-function limparSessaoNoDisco(id = 'main') {
+// ===================== SESSÃO SÓ É LIMPA NA DESVINCULAÇÃO =====================
+// A sessão de uma conta é removida APENAS quando o WhatsApp informa que o
+// número foi DESVINCULADO (loggedOut/401) ou quando o dono pede no painel
+// ou no chat. Nesse caso a pasta da sessão é movida para uma "lixeira"
+// (lib/sessions/.lixeira) em vez de apagada — recuperação manual possível.
+// TODAS as outras quedas (rede, timeout, 403/500/411, servidor) mantêm a
+// sessão intacta e apenas reconectam com backoff.
+function lixeiraPath() {
+    return path.join(accounts.sessaoPath('main'), '..', '.lixeira');
+}
+
+/** Guarda no máximo 2 backups de sessão por conta na lixeira. */
+function podarLixeira(id) {
+    const lix = lixeiraPath();
+    try {
+        const prefixo = `${id}-`;
+        const antigos = fs.readdirSync(lix)
+            .filter(n => n.startsWith(prefixo))
+            .sort()
+            .reverse()
+            .slice(2); // mantém os 2 mais recentes
+        for (const nome of antigos) {
+            try { fs.rmSync(path.join(lix, nome), { recursive: true, force: true }); } catch (_) { /* */ }
+        }
+    } catch (_) { /* lixeira ainda não existe */ }
+}
+
+/**
+ * Limpa a sessão de uma conta do disco.
+ *   backup=true  — move a pasta para a lixeira (usado na desvinculação)
+ *   backup=false — apaga de vez (usado quando o dono pede limpeza)
+ */
+function limparSessaoNoDisco(id = 'main', { backup = false } = {}) {
     const sessionDir = accounts.sessaoPath(id);
     try {
-        fs.rmSync(sessionDir, { recursive: true, force: true });
+        if (!fs.existsSync(sessionDir)) return true;
+        if (backup) {
+            const lix = lixeiraPath();
+            fs.mkdirSync(lix, { recursive: true });
+            const nome = `${id}-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+            fs.renameSync(sessionDir, path.join(lix, nome));
+            podarLixeira(id);
+        } else {
+            fs.rmSync(sessionDir, { recursive: true, force: true });
+        }
         // Compat: se era a principal, limpa também a pasta antiga se existir
         if (id === 'main' && fs.existsSync(accounts.SESSAO_LEGACY)) {
             try { fs.rmSync(accounts.SESSAO_LEGACY, { recursive: true, force: true }); } catch (_) { /* */ }
@@ -290,7 +320,11 @@ function limparSessaoNoDisco(id = 'main') {
     }
 }
 
-function reiniciarComSessaoNova(id, motivo) {
+/**
+ * Reinicia uma conta com sessão NOVA: usado só quando o WhatsApp
+ * desvinculou o número (loggedOut) ou o dono pediu limpeza.
+ */
+function reiniciarComSessaoNova(id, motivo, { backup = true } = {}) {
     const rt = runtimeConta(id);
     const accountState = botstate.getAccountState(id);
     if (state.shuttingDown || rt.shuttingDownLocal) return;
@@ -298,17 +332,18 @@ function reiniciarComSessaoNova(id, motivo) {
 
     rt.shuttingDownLocal = true;
     rt.isReconnecting = false;
+    rt.geracao = (rt.geracao || 0) + 1; // invalida handlers do socket velho
     if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
 
-    const limpa = limparSessaoNoDisco(id);
+    const limpa = limparSessaoNoDisco(id, { backup });
     const prefixo = id === 'main' ? '' : `[${id}] `;
     console.log(colors.error(`[CONEXAO] ${prefixo}${motivo}`));
     console.log(colors.warning(
         limpa
-            ? `[CONEXAO] ${prefixo}Sessão limpa AUTOMATICAMENTE. Gerando novo pareamento (QR/código no painel web)...`
+            ? `[CONEXAO] ${prefixo}Sessão removida${backup ? ' (cópia guardada na lixeira)' : ''}. Gerando novo pareamento (QR/código no painel web)...`
             : `[CONEXAO] ${prefixo}Vou tentar reconectar mesmo assim...`
     ));
-    stats.pushLog('warning', `${prefixo}Sessão limpa automaticamente (${motivo})`);
+    stats.pushLog('warning', `${prefixo}Sessão limpa (${motivo})${backup ? ' — cópia na lixeira' : ''}`);
 
     // Fecha o socket antigo e sobe um novo dentro do mesmo processo:
     // o painel web continua no ar com o QR novo pronto para parear.
@@ -322,48 +357,84 @@ function reiniciarComSessaoNova(id, motivo) {
     }, 2000);
 }
 
-function onConnectionUpdate(id, sock, update) {
+/**
+ * Handler de connection.update de UM socket (uma "geração").
+ * minhaGeracao: a geração do socket que registou este handler. Se o runtime
+ * já avançou para outra geração (socket substituído), os eventos deste são
+ * IGNORADOS — é o que impede sockets duplicados e o efeito "serra" de
+ * desconectar/conectar em loop (connectionReplaced contra nós mesmos).
+ */
+function onConnectionUpdate(id, sock, update, minhaGeracao) {
     const { connection, lastDisconnect } = update;
     const rt = runtimeConta(id);
+    const accountState = botstate.getAccountState(id);
 
     if (connection === 'open') {
+        // Socket antigo chegou tarde demais? Não toca no estado novo.
+        if (rt.geracao !== minhaGeracao) return;
         rt.reconnectAttempts = 0;
-        const accountState = botstate.getAccountState(id);
         if (accountState) accountState.conectouUmaVez = true;
         console.log(colors.success(`[CONEXAO] ${id === 'main' ? 'Bot' : `Conta ${id}`} conectado com sucesso! - CarsaiBot`));
     }
 
     if (connection === 'close') {
+        // 1) Evento de um socket que já foi substituído: ignora sempre.
+        if (rt.geracao !== minhaGeracao) return;
+        // 2) Encerramento global/local em curso: não reconecta.
+        if (state.shuttingDown || rt.shuttingDownLocal) return;
+
         const errorCode = lastDisconnect?.error instanceof Boom
             ? lastDisconnect.error?.output?.statusCode
             : undefined;
+        const nomeErro = errorCode != null ? (DisconnectReason[errorCode] || String(errorCode)) : 'desconhecido';
 
-        if (state.shuttingDown) {
-            console.log(colors.info('[CONEXAO] Encerramento solicitado. Nao vamos reconectar.'));
-            return;
-        }
-        if (rt.shuttingDownLocal) return;
-
-        // Sessões mortas: WhatsApp deslogou / sessão corrompida / conta banida.
-        // Limpa a sessão automaticamente e volta para o pareamento — sem
-        // encerrar o processo e sem pedir ao dono para rodar limpeza manual.
-        if (
-            errorCode === DisconnectReason.loggedOut ||
-            errorCode === DisconnectReason.forbidden ||
-            errorCode === DisconnectReason.badSession ||
-            errorCode === DisconnectReason.multideviceMismatch
-        ) {
-            const nome = DisconnectReason[errorCode] || String(errorCode);
-            reiniciarComSessaoNova(id, `Sessão encerrada pelo WhatsApp (${nome}, código ${errorCode})`);
+        // ===== DESVINCULADO DO WHATSAPP: única queda que limpa a sessão =====
+        // O dono removeu o dispositivo ligado (Aparelhos ligados -> Sair) ou
+        // o WhatsApp invalidou a sessão a sério (loggedOut/401). A pasta da
+        // sessão vai para a lixeira (recuperável) e a conta volta ao pareamento.
+        if (errorCode === DisconnectReason.loggedOut) {
+            reiniciarComSessaoNova(
+                id,
+                `Número desvinculado do WhatsApp (loggedOut, código ${errorCode}) — novo pareamento necessário`,
+                { backup: true },
+            );
             return;
         }
 
+        // ===== connectionReplaced: OUTRA ligação abriu com a mesma conta =====
+        // Não é para limpar nada nem para martelar reconexão (evita luta com
+        // outro WhatsApp Web). Espera 45s e tenta de novo, com a sessão intacta.
         if (errorCode === DisconnectReason.connectionReplaced) {
-            scheduleReconnectConta(id, 'Sessao substituida por outra conexao aberta com a mesma conta');
+            console.log(colors.warning(`[CONEXAO] ${id === 'main' ? '' : `[${id}] `}Sessão substituída por outra ligação com a mesma conta. A sessão foi PRESERVADA; nova tentativa em 45s.`));
+            stats.pushLog('warning', `${id === 'main' ? '' : `[${id}] `}Sessão substituída por outra ligação — preservada, retry em 45s`);
+            rt.isReconnecting = true;
+            rt.reconnectAttempts += 1;
+            if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer);
+            rt.reconnectTimer = setTimeout(() => {
+                rt.isReconnecting = false;
+                iniciarConta(id).catch(() => {});
+            }, 45000);
             return;
         }
 
-        scheduleReconnectConta(id, `Conexao fechada (codigo ${errorCode ?? 'desconhecido'})`);
+        // ===== restartRequired (515): normal logo após o pareamento =====
+        // Reconecta logo (1s) para a conta ficar online rapidamente.
+        if (errorCode === DisconnectReason.restartRequired) {
+            rt.isReconnecting = true;
+            if (rt.reconnectTimer) clearTimeout(rt.reconnectTimer);
+            rt.reconnectTimer = setTimeout(() => {
+                rt.isReconnecting = false;
+                iniciarConta(id).catch(() => {});
+            }, 1000);
+            return;
+        }
+
+        // ===== TODAS AS OUTRAS QUEDAS: reconectar MANTENDO a sessão =====
+        // (rede, timeout, connectionLost/Closed, streamErrored, forbidden 403,
+        //  badSession 500, multideviceMismatch 411, códigos novos do WhatsApp...)
+        // Nunca se limpa a sessão por causa de uma queda — só a desvinculação
+        // explícita (acima) ou o pedido do dono limpam.
+        scheduleReconnectConta(id, `Conexão fechada (${nomeErro}, código ${errorCode ?? '?'})`);
     }
 }
 
@@ -713,7 +784,7 @@ const contasAPI = {
         return r;
     },
 
-    /** Limpa a sessão de uma conta e reinicia o pareamento dela. */
+    /** Limpa a sessão de uma conta e reinicia o pareamento dela (pedido do dono). */
     limparSessao(idOuNumero) {
         const id = String(idOuNumero || 'main').toLowerCase() === 'main'
             ? 'main'
@@ -722,11 +793,13 @@ const contasAPI = {
         const rt = runtimeConta(id);
         rt.shuttingDownLocal = true;
         rt.isReconnecting = false;
+        rt.geracao = (rt.geracao || 0) + 1; // invalida handlers do socket velho
         if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
         const accountState = botstate.getAccountState(id);
         if (accountState) accountState.conectouUmaVez = false;
         try { if (rt.sock) rt.sock.end(new Error('Sessão limpa (pedido do dono)')); } catch (_) { /* */ }
-        const limpa = limparSessaoNoDisco(id);
+        // Pedido EXPLÍCITO do dono: apaga de vez (sem cópia na lixeira)
+        const limpa = limparSessaoNoDisco(id, { backup: false });
         stats.pushLog('warning', `Sessão da conta ${id} limpa pelo dono — novo pareamento`);
         setTimeout(() => {
             rt.shuttingDownLocal = false;
@@ -744,6 +817,9 @@ const contasAPI = {
         if (!id) return { ok: false, motivo: 'Conta não encontrada.' };
         const rt = runtimeConta(id);
         rt.shuttingDownLocal = true;
+        rt.isReconnecting = false;
+        rt.geracao = (rt.geracao || 0) + 1;
+        if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
         try { if (rt.sock) rt.sock.end(new Error('Reinício da conta pedido pelo dono')); } catch (_) { /* */ }
         setTimeout(() => {
             rt.shuttingDownLocal = false;
@@ -772,6 +848,19 @@ async function iniciarConta(id = 'main', { numeroParear = '' } = {}) {
     const accountState = botstate.ensureAccountState(chave, numeroRegistado);
     const rt = runtimeConta(chave);
 
+    // ===== Higiene anti-duplicação =====
+    // Cancela qualquer reconexão pendente (evita dois timers a criar dois
+    // sockets para a mesma conta — a causa do "desconecta sozinho" em loop)
+    // e invalida os handlers do socket anterior subindo a geração.
+    rt.geracao = (rt.geracao || 0) + 1;
+    const minhaGeracao = rt.geracao;
+    if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
+    rt.isReconnecting = false;
+    if (rt.sock) {
+        try { rt.sock.end(new Error('Socket substituído por nova ligação')); } catch (_) { /* já fechado */ }
+        rt.sock = null;
+    }
+
     console.log(colors.info(`[CONTA] Iniciando conta ${chave}${numeroParear ? ` (pareamento de ${numeroParear})` : ''}...`));
 
     const rawSock = await startSocket({
@@ -791,7 +880,7 @@ async function iniciarConta(id = 'main', { numeroParear = '' } = {}) {
     // Recarrega os comandos a cada boot/reconexão para pegar alterações no disco
     if (!state.commands || state.commands.size === 0) state.commands = loadCommands();
 
-    sock.ev.on('connection.update', (update) => onConnectionUpdate(chave, sock, update));
+    sock.ev.on('connection.update', (update) => onConnectionUpdate(chave, sock, update, minhaGeracao));
     registerMessageHandlers(sock, chave);
 
     stats.pushLog('info', `Conta ${chave} iniciada${numeroParear ? ` — pareando ${numeroParear}` : ''}`);
@@ -816,21 +905,29 @@ function pararConta(id = 'main') {
 // ===================== CONTROLE OPERACIONAL (painel web) =====================
 // Reinício e limpeza de sessão DENTRO do mesmo processo — funciona igual
 // na hospedagem, no PC e no Termux (não depende da plataforma reiniciar).
+let reinicioEmCurso = false;
 function registrarBotctl() {
     botctl.register('restart', () => {
+        if (reinicioEmCurso) return { ok: false, motivo: 'Reinício já em curso' };
+        reinicioEmCurso = true;
         console.log(colors.info('[CONTROLE] Reiniciando a conexão do bot (pedido pelo painel)...'));
         state.shuttingDown = true; // bloqueia reconexão automática durante a troca
+        // Para TODAS as contas com higiene completa: cancela timers pendentes
+        // e invalida as gerações — nenhum socket velho dispara reconexão extra.
         for (const [id] of contasRuntime) {
             const rt = runtimeConta(id);
+            rt.geracao = (rt.geracao || 0) + 1;
+            if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
+            rt.isReconnecting = false;
             try { if (rt.sock) rt.sock.end(new Error('Reinício solicitado pelo painel')); } catch (_) { /* já fechado */ }
         }
-        if (contasRuntime.size === 0) { /* nenhuma conta no ar */ }
         setTimeout(() => {
             state.shuttingDown = false;
             iniciarConta('main').catch((e) => scheduleReconnectConta('main', `Falha ao reiniciar: ${e.message}`));
             // Reinicia as contas extra com um intervalo para não martelar
             const extras = accounts.listar();
             extras.forEach((c, i) => setTimeout(() => iniciarConta(c.id).catch(() => {}), 2000 * (i + 1)));
+            reinicioEmCurso = false;
         }, 1500);
         return { ok: true };
     });

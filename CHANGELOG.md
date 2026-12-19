@@ -4,6 +4,28 @@
 Todas as mudanças notáveis neste projeto serão documentadas neste arquivo.
 
 
+## [0.1.0] - 2026-12-19 (onda 10 — sessão sobrevive a reinícios, fim do "desconecta sozinho", ícone simples)
+
+### Corrigido
+
+- **SESSÃO SÓ MORRE NA DESVINCULAÇÃO (pedido do dono):** a sessão em disco **sobrevive a reinícios, quedas de rede e falhas de arranque**. A auto-limpeza de arranque (3 tentativas) foi **REMOVIDA** e `forbidden` (403), `badSession` (500) e `multideviceMismatch` (411) **nunca mais** limpam sessão — todas essas quedas apenas reconectam com backoff, com a sessão intacta.
+- **Única queda que limpa: `loggedOut` (401)** = número desvinculado no WhatsApp (Aparelhos ligados → Sair). Nesse caso a pasta da sessão é movida para uma **lixeira recuperável** (`lib/sessions/.lixeira`, 2 cópias por conta) em vez de apagada.
+- **Fim do efeito "serra" (desconecta sozinho em loop):** cada socket tem uma **geração**; eventos de sockets substituídos são ignorados e `iniciarConta` cancela timers de reconexão pendentes — **nunca há dois sockets para a mesma conta** (que lutavam entre si gerando `connectionReplaced` em cascata).
+- **`connectionReplaced` (440)**: retry em 45s com sessão preservada (não luta com outro WhatsApp Web). **`restartRequired` (515)**: reconecta em 1s (normal após o pareamento).
+- **Reinício pelo painel à prova de corridas:** cancela timers, invalida gerações e é guardado contra execução dupla (`reinicioEmCurso`).
+- **Erro "Cannot read properties of undefined (reading 'filter')" nas Configurações do site:** vinha de um `app.js` antigo em cache do navegador. Agora as páginas são servidas com `Cache-Control: no-store`, os assets levam **cache-busting por versão** (`app.js?v=0.1.0-2`) e o cliente (`app.js`) usa `comoLista()` em **todas** as respostas — qualquer resposta inesperada vira lista vazia, nunca crash.
+- `require('@hapi/boom')` no `connection.js` devolvia o módulo e não a classe `Boom` — rejeição "instanceof is not callable" no encerramento; corrigido.
+
+### Adicionado
+
+- `scripts/teste-reconexao.js`: teste comportamental da conexão com sockets falsos — **11 verificações** que provam a política da sessão (rede/403/500/411/440 preservam; 401 limpa para a lixeira; eventos de socket velho ignorados).
+- `scripts/teste-dashboard-api.js`: verifica todas as rotas e páginas do painel (inclui cache-busting) e sai com código de erro.
+
+### Alterado
+
+- **Ícone novo, limpo e simples** (`assets/carsaibot.svg` + `carsaibot.png` 1024px regenerado): balão do WhatsApp centrado e inteiro dentro do cartão + antena de robô ciano — sem anel pontilhado, sem brilhos, sem recortes.
+
+
 ## [0.1.0] - 2026-12-19 (onda 9 — multi-contas (multi-device), fé & religião, marca CarsaiBot)
 
 ### Adicionado

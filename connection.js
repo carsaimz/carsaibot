@@ -12,6 +12,7 @@ const {
     fetchLatestBaileysVersion,
     makeCacheableSignalKeyStore
 } = require('@whiskeysockets/baileys');
+const { Boom } = require('@hapi/boom');
 const pino = require('pino');
 const readline = require('readline');
 const fs = require('fs');
@@ -95,8 +96,12 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
     // Registra o socket cru desta conta para o painel web
     botstate.setSocket(sock, accountState);
 
-    // Estado partilhado para o painel web: QR + status da conexão
+    // Estado partilhado para o painel web: QR + status da conexão.
+    // Guarda anti-socket-velho: só atualiza o estado se este sock for
+    // AINDA o socket registado da conta — eventos tardios de um socket
+    // substituído (QR fantasma, "reconectando" atrasado) são ignorados.
     sock.ev.on('connection.update', (update) => {
+        if (botstate.getSocket(accountState.id) !== sock) return;
         const { connection, qr } = update;
         if (qr) {
             botstate.setQr(qr, accountState);
@@ -109,7 +114,15 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
             botstate.setPairingCode(null, null, accountState);
             if (user?.id) accountState.numero = String(user.id).split(':')[0];
         }
-        if (connection === 'close') botstate.setStatus('reconectando', {}, accountState);
+        if (connection === 'close') {
+            // Guarda o motivo para o painel mostrar o que aconteceu; a decisão
+            // de reconectar/limpar é SEMPRE do index.js (onConnectionUpdate).
+            const code = update.lastDisconnect?.error instanceof Boom
+                ? update.lastDisconnect.error?.output?.statusCode
+                : undefined;
+            const motivo = update.lastDisconnect?.error?.message || (code != null ? `código ${code}` : '');
+            botstate.setStatus('reconectando', motivo ? { error: motivo } : {}, accountState);
+        }
     });
 
     // Sem sessão registrada: pede código de pareamento OU espera o QR
