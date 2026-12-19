@@ -53,6 +53,9 @@ async function requestPairing(sock, phoneNumber, accountState, attempt = 1) {
         const code = await sock.requestPairingCode(cleanNum);
         const formatted = code && code.length >= 8 ? `${code.slice(0, 4)}-${code.slice(4)}` : code;
         botstate.setPairingCode(formatted || '', null, accountState);
+        // O código foi emitido: agora estamos à espera do usuário digitar no
+        // celular — estado claro no painel (nada de "reconectando" girando).
+        botstate.setStatus('aguardando_pareamento', {}, accountState);
         verticalLog({ event: 'PAREAMENTO', text: `[${accountState.id}] Código de pareamento: ${formatted}` });
         return { ok: true, code: formatted };
     } catch (error) {
@@ -164,6 +167,9 @@ async function startSocket({ sessionPath, accountState, numeroParear = '' }) {
                 requestPairing(sock, phoneNumber, accountState).catch(() => {});
             }, 3000);
         } else {
+            // Sem número: não há nada para conectar em loop — estado claro de
+            // "aguardando pareamento" no painel até o dono pedir o código.
+            botstate.setStatus('aguardando_pareamento', {}, accountState);
             verticalLog({ event: 'PAREAMENTO', text: `[${accountState.id}] Sem número configurado. Abra o painel web -> Números & contas, informe o número e peça o código de pareamento (ou defina BOT_NUMBER).` });
         }
     }

@@ -114,6 +114,16 @@ module.exports = {
     // consultar groupMetadata a cada mensagem recebida.
     adminCacheTTL: envInt('ADMIN_CACHE_TTL', 600),
 
+    // Boas-vindas/despedida em grupos (pode desligar no site ou !config)
+    boasVindas: envBool('BOAS_VINDAS', true),
+
+    // ===================== MULTI-CONTAS E ALUGUEL =====================
+    // Máximo de contas extra (números) ligadas ao bot, além da principal.
+    // Cada conta pode ter DURAÇÃO (aluguel): !contas add <num> 7d ou
+    // !alugar <num> 1h — quando o tempo acaba a sessão é encerrada e só o
+    // dono reativa (!contas renovar). maxContas=0 significa sem limite.
+    maxContas: envInt('MAX_CONTAS', 6),
+
     // ===================== CANAIS E COMUNIDADES =====================
     // Se true, o bot também responde comandos em Canais (newsletter) em que
     // é admin, e o dono pode publicar nos canais registados via !postcanal.

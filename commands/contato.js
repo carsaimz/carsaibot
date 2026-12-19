@@ -17,7 +17,7 @@ module.exports = {
     executar: async (sock, msg) => {
         const from = msg.key.remoteJid;
         await sock.sendMessage(from, {
-            text: `📇 *Contactos CarsaiBot*\n\n${pagamentosText()}\n\n🌐 Site: ${config.siteOficial}\n🔗 Hub: ${config.siteSecundario}\n👤 Criador: CarsaiDev (Carimo Saide)${footer()}`
+            text: `📇 *Contactos CarsaiBot*\n\n${pagamentosText()}\n\n🌐 Site: ${config.siteOficial}\n🔗 Hub: ${config.siteSecundario}\n👤 Criador: CarsaiDev${footer()}`
         }, { quoted: msg });
     }
 };

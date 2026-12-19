@@ -430,6 +430,21 @@ function onConnectionUpdate(id, sock, update, minhaGeracao) {
             return;
         }
 
+        // ===== SEM SESSÃO E NUNCA CONECTOU: aguardar pareamento, sem loop =====
+        // Conta nova ou com a sessão limpa: reconectar em loop só faria o
+        // painel viver entre "A conectar..." e "Reconectando..." para
+        // sempre (e travava deploys). O socket fica no ar para o código
+        // de pareamento (painel web ou !contas parear) sem martelar o
+        // servidor do WhatsApp.
+        const semSessao = !sock.authState?.creds?.registered && !accountState?.conectouUmaVez;
+        if (semSessao) {
+            botstate.setStatus('aguardando_pareamento', {}, accountState);
+            const alvoParear = id === 'main' ? 'main' : id;
+            console.log(colors.warning(`[CONEXAO] ${id === 'main' ? '' : `[${id}] `}Sem sessão pareada — aguardando pareamento (código pelo painel web ou ${config.prefix}contas parear ${alvoParear} <número>). Sem loop de reconexão.`));
+            stats.pushLog('info', `${id === 'main' ? '' : `[${id}] `}Aguardando pareamento (sem sessão) — peça o código no painel ou no chat`);
+            return;
+        }
+
         // ===== TODAS AS OUTRAS QUEDAS: reconectar MANTENDO a sessão =====
         // (rede, timeout, connectionLost/Closed, streamErrored, forbidden 403,
         //  badSession 500, multideviceMismatch 411, códigos novos do WhatsApp...)
@@ -696,7 +711,7 @@ function registerMessageHandlers(sock, idConta) {
                 const id = typeof participant === 'string' ? participant : participant.id;
                 const cleanNumber = id.split('@')[0];
 
-                if (anu.action === 'add') {
+                if (anu.action === 'add' && config.boasVindas !== false) {
                     const welcome = `╭─⌈ 🎉 *BEM-VINDO(A)!* ⌋─╮\n│\n` +
                         `├ 👤 Ola @${cleanNumber}!\n` +
                         `├ 📍 Grupo: *${metadata.subject}*\n` +
@@ -706,7 +721,7 @@ function registerMessageHandlers(sock, idConta) {
                         `╰───────────────╯\n` +
                         `Divirta-se e siga as regras!${footer()}`;
                     await sock.sendMessage(from, { text: welcome, mentions: [id] }).catch(() => {});
-                } else if (anu.action === 'remove') {
+                } else if (anu.action === 'remove' && config.boasVindas !== false) {
                     const goodbye = `👋 *Até logo!*\n\n@${cleanNumber} saiu do grupo *${metadata.subject}*.\nEsperamos que volte um dia!${footer()}`;
                     await sock.sendMessage(from, { text: goodbye, mentions: [id] }).catch(() => {});
                 }
@@ -718,7 +733,28 @@ function registerMessageHandlers(sock, idConta) {
 }
 
 // ===================== MULTI-CONTA =====================
-// API entregue aos comandos (!contas) e ao painel web
+// API entregue aos comandos (!contas, !alugar) e ao painel web
+
+/** Espera o código de pareamento aparecer no estado da conta (polling). */
+async function esperarCodigo(accountState, timeoutMs = 12000) {
+    const inicio = Date.now();
+    while (Date.now() - inicio < timeoutMs) {
+        if (accountState?.pairingCode) return accountState.pairingCode;
+        if (accountState?.pairingError) return null;
+        await new Promise(r => setTimeout(r, 500));
+    }
+    return accountState?.pairingCode || null;
+}
+
+/** Higiene completa de UMA conta antes de subir um socket novo. */
+function higieneConta(id) {
+    const rt = runtimeConta(id);
+    rt.geracao = (rt.geracao || 0) + 1; // invalida handlers do socket velho
+    if (rt.reconnectTimer) { clearTimeout(rt.reconnectTimer); rt.reconnectTimer = null; }
+    rt.isReconnecting = false;
+    try { if (rt.sock) rt.sock.end(new Error('Socket substituído (novo pareamento)')); } catch (_) { /* */ }
+}
+
 const contasAPI = {
     /** Lista todas as contas: registadas em disco + estado runtime. */
     listar() {
@@ -741,33 +777,76 @@ const contasAPI = {
                 id: c.id,
                 numero: est?.numero || c.numero,
                 label: c.label || '',
-                status: est?.status || 'parada',
+                status: est?.status || (c.expirada ? 'expirada' : 'parada'),
                 conectado: (est?.status === 'conectado'),
                 usuario: est?.user?.id?.split(':')[0] || null,
                 pareando: est?.pairingCode || null,
+                // Aluguel / duração
+                plano: c.plano || 'indeterminado',
+                expiraEm: c.expiraEm || null,
+                restante: accounts.formatarRestante(c.expiraEm),
+                expirada: !!c.expirada,
+                alugadoPor: c.alugadoPor || null,
             });
         }
         return linhas;
     },
 
-    /** Adiciona uma conta nova (número) e inicia o pareamento. */
-    async adicionar(numero, addedBy = '') {
-        const r = accounts.adicionar(numero, '', addedBy);
+    /** Adiciona uma conta nova (número + período opcional) e pareia. */
+    async adicionar(numero, addedBy = '', periodo = '', alugadoPor = '') {
+        const r = accounts.adicionar(numero, '', addedBy, periodo, alugadoPor);
         if (!r.ok) return r;
         // Inicia a conta nova: socket + código de pareamento para esse número
         const resultado = await iniciarConta(r.conta.id, { numeroParear: r.conta.numero });
         const accountState = botstate.getAccountState(r.conta.id);
-        // O código chega ~3s depois (pedido automático); o comando responde
-        // com o estado atual — o painel também pode gerar QR da conta nova
-        // SE o dono clicar em "Gerar QR".
-        await new Promise(res => setTimeout(res, 6000));
+        const codigo = await esperarCodigo(accountState, 12000);
         return {
             ok: true,
             conta: r.conta,
-            codigo: accountState?.pairingCode || null,
-            erro: accountState?.pairingError || null,
+            codigo: codigo || null,
+            erro: accountState?.pairingError || (codigo ? null : 'código não chegou a tempo — tente !contas parear ' + r.conta.numero),
             resultado,
         };
+    },
+
+    /** Pede (de novo) o código de pareamento de uma conta existente. */
+    async parear(idOuNumero, numero) {
+        const id = String(idOuNumero || '').toLowerCase() === 'main'
+            ? 'main'
+            : (accounts.obter(idOuNumero)?.id || null);
+        if (!id) return { ok: false, motivo: 'Conta não encontrada.' };
+        if (id !== 'main') {
+            const conta = accounts.obter(id);
+            if (conta?.expirada) return { ok: false, motivo: 'A duração/aluguel desta conta expirou — reative com !contas renovar ' + conta.numero + ' <período>.' };
+        }
+        const numeroLimpo = String(numero || '').replace(/[^0-9]/g, '');
+        if (numeroLimpo.length < 10 || numeroLimpo.length > 15) {
+            return { ok: false, motivo: 'Número inválido — use formato internacional só com dígitos (ex: 258840000000).' };
+        }
+        const accountState = botstate.ensureAccountState(id);
+        botstate.setPairingCode(null, null, accountState);
+        higieneConta(id); // fecha o socket velho (mesmo que esteja "aguardando") e sobe um novo
+        await iniciarConta(id, { numeroParear: numeroLimpo }).catch(() => {});
+        const codigo = await esperarCodigo(accountState, 12000);
+        return {
+            ok: !!codigo,
+            codigo: codigo || null,
+            erro: accountState?.pairingError || (codigo ? null : 'código não chegou a tempo — tente de novo em alguns segundos'),
+        };
+    },
+
+    /** Renova/altera a duração de uma conta e religa (só o dono usa). */
+    async renovar(idOuNumero, periodo = '') {
+        const id = accounts.obter(idOuNumero)?.id || null;
+        if (!id) return { ok: false, motivo: 'Conta não encontrada (o aluguel aplica-se a contas extra).' };
+        const r = accounts.renovar(id, periodo);
+        if (!r.ok) return r;
+        // Religando com a sessão mantida; se a sessão tiver sido invalidada
+        // pelo WhatsApp, a conta fica aguardando pareamento (novo código).
+        higieneConta(id);
+        await iniciarConta(id).catch(() => {});
+        stats.pushLog('success', `Aluguel/duração da conta ${id} renovada (${r.conta.plano}${r.conta.expiraEm ? ', até ' + r.conta.expiraEm : ''})`);
+        return { ok: true, conta: r.conta, restante: accounts.formatarRestante(r.conta.expiraEm) };
     },
 
     /** Remove uma conta extra (não pode remover a principal). */
@@ -792,6 +871,9 @@ const contasAPI = {
             ? 'main'
             : (accounts.obter(idOuNumero)?.id || null);
         if (!id) return { ok: false, motivo: 'Conta não encontrada.' };
+        if (id !== 'main' && accounts.obter(id)?.expirada) {
+            return { ok: false, motivo: 'O aluguel/duração desta conta expirou — reative com !contas renovar ' + accounts.obter(id).numero + ' <período>.' };
+        }
         const rt = runtimeConta(id);
         rt.shuttingDownLocal = true;
         rt.isReconnecting = false;
@@ -817,6 +899,9 @@ const contasAPI = {
             ? 'main'
             : (accounts.obter(idOuNumero)?.id || null);
         if (!id) return { ok: false, motivo: 'Conta não encontrada.' };
+        if (id !== 'main' && accounts.obter(id)?.expirada) {
+            return { ok: false, motivo: 'O aluguel/duração desta conta expirou — reative com !contas renovar ' + accounts.obter(id).numero + ' <período>.' };
+        }
         const rt = runtimeConta(id);
         rt.shuttingDownLocal = true;
         rt.isReconnecting = false;
@@ -837,7 +922,57 @@ accounts.setDriver({
     iniciar: async (conta) => iniciarConta(conta.id, { numeroParear: conta.numero }),
     parar: (id) => pararConta(id),
     limparSessao: (id) => contasAPI.limparSessao(id),
+    parear: (id, numero) => contasAPI.parear(id, numero),
+    renovar: (id, periodo) => contasAPI.renovar(id, periodo),
 });
+
+// ===================== ALUGUEL: EXPIRAÇÃO =====================
+// Quando o período de uma conta (aluguel ou duração definida) termina, a
+// sessão é ENCERRADA: o socket fecha, a conta fica marcada como expirada
+// e NÃO religa sozinha nem por comando do usuário — só o dono reativa com
+// !contas renovar <número> <período> (no chat) ou no painel web.
+async function expirarConta(id) {
+    const conta = accounts.obter(id);
+    if (!conta || conta.expirada) return;
+    const r = accounts.marcarExpirada(id);
+    if (!r.ok) return;
+
+    pararConta(id); // fecha o socket e cancela timers desta conta
+    const accountState = botstate.getAccountState(id);
+    if (accountState) botstate.setStatus('expirada', {}, accountState);
+    else botstate.ensureAccountState(id, conta.numero);
+
+    const aviso = `⌛ *Aluguel/duração encerrado*\n\nA conta +${conta.numero} (id ${id}) chegou ao fim do período (${conta.plano || 'definido'}).\nA sessão foi encerrada e não reconecta — apenas o dono pode reativar.` + footer();
+    stats.pushLog('warning', `Aluguel da conta ${id} (+${conta.numero}) expirou — sessão encerrada`);
+    console.log(colors.warning(`[ALUGUEL] Conta ${id} (+${conta.numero}) expirou — sessão encerrada. Renove: ${config.prefix}contas renovar ${conta.numero} <período>.`));
+
+    // Avisa os donos pela conta principal (se estiver ligada) — best-effort
+    try {
+        const mainState = botstate.getAccountState('main');
+        const sockMain = botstate.getSocket('main');
+        if (mainState?.status === 'conectado' && sockMain) {
+            for (const dono of owners.getOwners().slice(0, 3)) {
+                await sockMain.sendMessage(`${dono}@s.whatsapp.net`, { text: aviso }).catch(() => {});
+            }
+        }
+    } catch (_) { /* nunca derruba o bot por causa do aviso */ }
+}
+
+function checarExpiracoes() {
+    try {
+        for (const conta of accounts.listar()) {
+            if (conta.expirada || !conta.expiraEm) continue;
+            if (Date.now() >= new Date(conta.expiraEm).getTime()) {
+                expirarConta(conta.id).catch(() => {});
+            }
+        }
+    } catch (_) { /* nada */ }
+}
+
+function iniciarMonitorAluguel() {
+    checarExpiracoes(); // pode ter expirado enquanto o bot estava offline
+    setInterval(checarExpiracoes, 30000).unref();
+}
 
 /**
  * Inicia UMA conta: socket Baileys próprio + fila anti-ban + handlers.
@@ -926,8 +1061,9 @@ function registrarBotctl() {
         setTimeout(() => {
             state.shuttingDown = false;
             iniciarConta('main').catch((e) => scheduleReconnectConta('main', `Falha ao reiniciar: ${e.message}`));
-            // Reinicia as contas extra com um intervalo para não martelar
-            const extras = accounts.listar();
+            // Reinicia as contas extra ATIVAS (expiradas ficam de fora) com um
+            // intervalo para não martelar o servidor do WhatsApp
+            const extras = accounts.listarAtivas();
             extras.forEach((c, i) => setTimeout(() => iniciarConta(c.id).catch(() => {}), 2000 * (i + 1)));
             reinicioEmCurso = false;
         }, 1500);
@@ -1020,17 +1156,22 @@ async function main() {
     }
 
     // ===== CONTAS EXTRA (multi-device) =====
-    // Cada conta extra arranca com um pequeno atraso para não martelar o
-    // servidor do WhatsApp (anti-ban também no arranque).
-    const extras = accounts.listar();
+    // Cada conta extra ATIVA (não expirada) arranca com um pequeno atraso
+    // para não martelar o servidor do WhatsApp (anti-ban também no arranque).
+    // Contas com aluguel/duração expirada NÃO religam — só o dono renova.
+    const extras = accounts.listarAtivas();
+    const expiradas = accounts.listar().length - extras.length;
     if (extras.length) {
-        console.log(colors.info(`[CONTA] ${extras.length} conta(s) extra(s) registada(s) — iniciando em sequência...`));
+        console.log(colors.info(`[CONTA] ${extras.length} conta(s) extra(s) ativa(s) — iniciando em sequência...${expiradas > 0 ? ` (${expiradas} expirada(s) ficam desligada até renovar)` : ''}`));
         extras.forEach((c, i) => {
             setTimeout(() => {
                 iniciarConta(c.id).catch((e) => scheduleReconnectConta(c.id, `Falha ao iniciar: ${e.message}`));
             }, 4000 * (i + 1));
         });
     }
+
+    // Monitor do aluguel/duração: fecha sessões vencidas a cada 30s
+    iniciarMonitorAluguel();
 
     const totais = 1 + extras.length;
     console.log(colors.success(`\n${config.botName} v${config.versao} iniciado!`));

@@ -20,6 +20,7 @@ module.exports = [
                 fetch: 'readonly',
                 alert: 'readonly',
                 confirm: 'readonly',
+                prompt: 'readonly',
                 Chart: 'readonly',
                 bootstrap: 'readonly',
                 setTimeout: 'readonly',

@@ -1,10 +1,11 @@
 /**
- * commands/about.js - Sobre o CarsaiBot: identidade, funcionalidades e capacidades
+ * commands/about.js - Sobre o CarsaiBot (versão compacta para o WhatsApp)
  *
- * Comando detalhado que apresenta o bot por completo: o que é, quem desenvolve,
- * de onde vem o nome Carsai, tudo o que sabe fazer (multi-contas, IA, fé,
- * grupos, downloads, canais, painel web, segurança), números de apoio e
- * links oficiais do ecossistema CarsaiMz.
+ * A apresentação DETALHADA vive em dois lugares: a página "Sobre o bot" do
+ * painel web (/sobre) e o arquivo ABOUT.md no repositório. Aqui no chat o
+ * texto fica mais curto de propósito (não é um wall of text), mas continua
+ * cobrindo tudo: identidade, capacidades, aluguel, anti-ban, painel,
+ * configuração, apoio e dados ao vivo.
  *
  * 🔧 CarsaiDev - CarsaiBot
  */
@@ -45,9 +46,7 @@ module.exports = {
 
 *1. QUEM SOU EU?*
 Sou o *${config.botName}* — um bot completo para WhatsApp criado em Moçambique, parte do ecossistema *Carsai Mozambique (CarsaiMz)*.
-Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node.js ${process.version.split('.')[0]} — sem precisar de WhatsApp Business API nem de servidores pagos.
-
-🏷️ *Por que "CarsaiBot"?* O nome junta *Carsai* + *Bot*. E "Carsai" vem das 3 primeiras letras do nome e do sobrenome do fundador da Carsai Mozambique: *Car*imo *Sai*de.
+Desenvolvido pela *CarsaiDev* com Baileys (WhatsApp Web) e Node.js ${process.version.split('.')[0]} — sem WhatsApp Business API nem servidores pagos.
 
 🧑‍💻 *Desenvolvedor:* CarsaiDev
 🏢 *Organização:* Carsai Mozambique
@@ -60,98 +59,44 @@ Fui desenvolvido pela *CarsaiDev* com a biblioteca Baileys (WhatsApp Web) e Node
 
 *2. O QUE SEI FAZER?* (${totalCmds} comandos — use !menu)
 
-📱 *Multi-contas (multi-device)*
-• Ligo VÁRIOS números ao mesmo tempo, cada um com sessão própria
-• Adiciono contas pelo chat (!contas add 258...) ou pelo painel web
-• Cada conta tem QR, código de pareamento e sessão independentes
-• Se um número cai, limpo a sessão dele automaticamente e refaço o pareamento
-
-🧠 *Inteligência Artificial*
-• Conversa com IA integrada (fallback grátis, sem chave)
-• Multi-provedor: Gemini, GPT, OpenRouter, FreeLLMAPI, Z.ai
-• Sem erro 400: se um provedor cai, troca automaticamente
-• Configurável no chat (!config ia) ou no painel web
-• !ia, !imgia (gera imagens), !pergunta, !semoji
-
-🌙 *Fé e religião*
-• !alcorao — Alcorão em árabe + português (aya, intervalo, sura completa)
-• !hadith — hadiths autênticos do Profeta ﷺ (árabe + PT, funciona offline)
-• !salat — horários de oração por cidade (!salat Maputo)
-• !hijri — calendário islâmico (Hijri) de hoje ou de uma data
-• !qibla — direção de Meca a partir da sua cidade/coordenadas
-• !versiculo — Bíblia em português (João 3:16, Salmo 23…)
-
-👥 *Gestão de grupos (admin)*
-• Abrir/fechar grupo, adicionar/remover membros
-• Promover/rebaixar admins, listar administradores
-• *Anti-link* automático, descrição, boas-vindas
-• Marcar todos, remover quem sai, proteção anti-ban
-
-📥 *Downloads*
-• YouTube (MP3/MP4), TikTok, Instagram, Facebook
-• Spotify, MediaFire, Mega, Google Drive
-• Pinterest, imagens, vídeos e áudios
-
-📢 *Canais e comunidades*
-• Responde comandos em *canais* (newsletters) onde sou admin
-• Dono publica em todos os canais registados (!postcanal)
-• !canais add — regista canal por link, resposta ou encaminhada
-• !canalid — converte link de convite em ID @newsletter
-
-🛠️ *Utilidades*
-• Calculadora, câmbio, cripto, clima, notícias
-• Tradução, Wikipedia, horário, lembretes, senha
-• QR code, PDF, base64, encurtador de links, IP
-• !livro — busca de livros • !universidade — universidades do mundo
-
-🎨 *Multimídia e diversão*
-• Figurinhas (stickers) a partir de foto/vídeo
-• Texto em fala (TTS) e transcrição de áudio
-• Jogos: dado, cara ou coroa, apostas, sorteio
-• Interações: abraço, beijo, piadas, animes, filmes
-
-🔐 *Segurança e poder do dono*
-• Sistema de *donos*: só 258 8xx xxx gerem o bot (!dono)
-• Comandos exclusivos: broadcast, eval, backup, logs, !contas
-• Configuração ao vivo do bot pelo chat (!config set)
-• Recarregar comandos sem reiniciar (!atualizarcmd)
+📱 *Multi-contas (multi-device)* — vários números no mesmo bot, cada um com sessão própria: !contas
+🧾 *Aluguel e duração* — alugo o bot por horas/dias: !alugar <número> 7d | 1h | teste; no fim do tempo a sessão encerra e só o dono reativa (!contas renovar)
+🧠 *IA multi-provedor* — !ia, !imgia, !pergunta (fallback grátis, troca automática de provedor)
+📖 *Fé* — Bíblia completa (!biblia, !versiculo, !salmo) e islâmica (!alcorao, !hadith, !salat, !hijri, !qibla)
+👥 *Grupos* — abrir/fechar, membros, admins, anti-link, boas-vindas
+📥 *Downloads* — YouTube, TikTok, Instagram, Facebook, Spotify, MediaFire, Mega, Drive
+📢 *Canais* — leio só os canais registados pelo dono (!canais, !canalid, !postcanal)
+🛠️ *Utilidades* — clima, câmbio, cripto, ciência, esportes, livros, tradução, figurinhas, TTS, jogos e mais
 
 *3. POR QUE SOU SEGURO? (anti-ban)*
 • Fila de envio com atraso de *${delay}* entre mensagens
-• Simulo *"Digitando..."* antes de responder (parece humano)
+• Simulo *"Digitando..."* antes de responder
 • Limites anti-spam por usuário e por grupo
 • Nos grupos, só respondo onde sou *administrador*
-• Reconexão automática com backoff exponencial
-• Sessão morta? Limpo tudo sozinho e volto ao pareamento — sem limpeza manual
+• A sessão sobrevive a reinícios e deploys — só é limpa se o número for desvinculado do WhatsApp ou se o dono pedir
 
 *4. PAINEL WEB (dashboard)*
-Tenho um painel profissional que corre junto comigo:
-📊 estatísticas e gráficos em tempo real
-📱 pareamento por QR *ou* código de 8 dígitos pelo navegador
-👥 gestão de multi-contas: adicionar, limpar sessão, remover números
-⚙️ configurações, donos, canais, IA e logs ao vivo
+Painel profissional que corre junto comigo:
+📊 estatísticas e gráficos ao vivo • 📱 pareamento por código/QR
+👥 multi-contas e aluguel (adicionar, renovar, remover)
+⚙️ quase todas as configurações direto no navegador (sem terminal)
 💡 Acesse: ${config.dashboard.publicUrl}
 
 *5. ME APOIE* 🤝
-Sou gratuito e mantido com esforço próprio:
-• e-Mola: 874512581 (Carimo)
-• M-Pesa: 847545020 (CARIMO)
-• m-Kesh: 835020143 (Carimo)
+• e-Mola: 874512581 (Carimo) • M-Pesa: 847545020 (CARIMO) • m-Kesh: 835020143 (Carimo)
 Use *${config.prefix}apoiar* para os detalhes.
 
 *6. COMEÇAR AGORA*
-Digite *${config.prefix}menu* para ver todos os comandos
-por categoria, ou *${config.prefix}ajuda* com uma dúvida.
+Digite *${config.prefix}menu* para ver todos os comandos por categoria.
 
-📊 *Neste momento:* online há ${uptimeMin} min • RAM ${ramMB} MB
-🖥️ *Servidor:* ${os.platform()}-${os.arch()} • Node ${process.version}
+📊 *Agora:* online há ${uptimeMin} min • RAM ${ramMB} MB • ${os.platform()}-${os.arch()} • Node ${process.version}
 
-${centro('💡 *Parte do ecossistema CarsaiMz — feito com dedicação em Moçambique*')}${footer()}`;
+${centro('💡 *Parte do ecossistema CarsaiMz — feito em Moçambique*')}${footer()}`;
 
-        // Envia a LOGO (carsaibot.png) com o texto por cima (caption);
-        // se falhar (ex: arquivo ausente), cai para texto simples.
+        // Envia a LOGO (assets/logo.jpg) com o texto por cima (caption);
+        // se falhar (arquivo ausente), cai para texto simples.
         try {
-            const logoPath = path.resolve(__dirname, '..', config.logo || 'assets/carsaibot.png');
+            const logoPath = path.resolve(__dirname, '..', config.logo || 'assets/logo.jpg');
             if (fs.existsSync(logoPath)) {
                 const logo = fs.readFileSync(logoPath);
                 return await sock.sendMessage(from, { image: logo, caption: texto }, { quoted: msg });
