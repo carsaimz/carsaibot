@@ -448,7 +448,7 @@ module.exports = {
     nome: CMD,
     descricao: 'Busca animes e envia o LINK dos episódios (API Animes Grátis)',
     categoria: 'download',
-    aliases: ['animesgratis'],
+    aliases: ['animesgratis','ag','assistiranimes'],
     exemplo: '!animes naruto',
 
     executar: async (sock, msg, args, extra) => {
