@@ -7,21 +7,13 @@
  *   !animes buscar <termo>           -> busca por título
  *   !animes info <id|nome>           -> detalhes do anime
  *   !animes eps  <id|nome>           -> lista de episódios
- *   !animes play <nome> <ep>         -> envia o LINK do vídeo (padrão, leve)
+ *   !animes play <nome> <ep>         -> envia o LINK do vídeo (padrão)
  *   !animes play <nome> <ep> arquivo -> tenta ENVIAR o vídeo (<= 100MB)
  *
- * Estratégia de envio (modo "arquivo"):
- *   - <= 16 MB  : envia como `video` (toca direto no WhatsApp)
- *   - 16..100 MB: envia como `document` (contorna o limite de vídeo)
- *   - > 100 MB  : cai para link (limite do WhatsApp para documentos)
- *   - .m3u8/HLS : sempre link (não reproduz nativamente)
- *
- * Por que streaming via `{ url }` e não base64/Buffer?
- *   O Baileys carrega Buffers/base64 inteiros na RAM. `{ url }` faz streaming
- *   direto do CDN, mantendo o uso de memória baixo mesmo em arquivos grandes.
- *
- * Requer: axios (npm i axios)
- * Recomendado: Baileys >= 6.7.21 (versões RC recentes têm memory leak em uploads)
+ * ⚠️ Nota importante sobre os links:
+ *   A API retorna URLs do archive.org. Muitos itens estão sendo removidos
+ *   (provavelmente por direitos autorais), então o link pode estar quebrado.
+ *   Por isso, o comando agora verifica o status HTTP (HEAD) antes de enviar.
  *
  * 🔧 Adaptado por CarsaiBot
  */
@@ -30,14 +22,11 @@ const axios = require('axios');
 
 const API = "https://apigratuita-animesgratis-derq.vercel.app";
 
-// ---- Limites de mídia ----
-const MAX_FILE_BYTES    = 100 * 1024 * 1024; // 100 MB — limite de documento do WhatsApp
-const VIDEO_DIRECT_LIMIT = 16 * 1024 * 1024; // 16 MB — limite "seguro" para enviar como vídeo
+const MAX_FILE_BYTES    = 100 * 1024 * 1024; // 100 MB
+const VIDEO_DIRECT_LIMIT = 16 * 1024 * 1024; // 16 MB
 
-// ---- Cache em memória ----
 const cache = { lista: null, animes: {} };
 
-// ---- Helpers ----
 const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const titulo = a => a.titulo || a.animeTitulo || "Sem título";
 const numEp = e => Number(e.numero ?? e.episodio ?? 0);
@@ -73,17 +62,37 @@ async function getAnime(id) {
 
 const getPlay = token => api("/play/" + encodeURIComponent(token));
 
-// HEAD para descobrir o tamanho (0 = desconhecido/falha)
+/**
+ * Verifica se o link do vídeo está acessível (status 2xx/3xx).
+ * Retorna true se vivo, false se quebrado (404, 403, timeout, etc.).
+ */
+async function checkLink(url) {
+    try {
+        const res = await axios.head(url, {
+            timeout: 8000,
+            maxRedirects: 5,
+            validateStatus: () => true, // não lançar em 4xx/5xx
+            headers: { "User-Agent": "Mozilla/5.0" }
+        });
+        return res.status >= 200 && res.status < 400;
+    } catch {
+        return false;
+    }
+}
+
 async function getSize(url) {
     try {
-        const { headers } = await axios.head(url, { timeout: 10000, maxRedirects: 5 });
+        const { headers } = await axios.head(url, {
+            timeout: 10000,
+            maxRedirects: 5,
+            headers: { "User-Agent": "Mozilla/5.0" }
+        });
         return Number(headers["content-length"] || 0);
     } catch {
         return 0;
     }
 }
 
-// Resolve anime por id exato, nome exato ou substring
 async function resolverAnime(arg) {
     const lista = await getLista();
     let hit = lista.find(a => String(a.id) === String(arg));
@@ -96,24 +105,18 @@ async function resolverAnime(arg) {
     return null;
 }
 
-/**
- * Envia mídia escolhendo a estratégia ideal pelo tamanho.
- * Usa `{ url }` (streaming) — nunca Buffer/base64 — para não estourar a RAM.
- */
 async function tentarEnviarMidia(sock, from, url, caption, msg, tamanho) {
     const opts = { quoted: msg };
     const comoVideo = tamanho > 0 && tamanho <= VIDEO_DIRECT_LIMIT;
 
     try {
         if (comoVideo) {
-            // <= 16MB: envia como vídeo (toca direto)
             await sock.sendMessage(from, {
                 video: { url },
                 caption,
                 mimetype: "video/mp4"
             }, opts);
         } else {
-            // > 16MB (até 100MB): envia como documento
             await sock.sendMessage(from, {
                 document: { url },
                 mimetype: "video/mp4",
@@ -132,7 +135,7 @@ module.exports = {
     nome: "animes",
     descricao: "Animes grátis: lista, busca, episódios e player",
     categoria: "download",
-    aliases: ["ag, assistir, animesgratis, downanime"],
+    aliases: ["ag"],
     exemplo: "!animes buscar naruto",
 
     executar: async (sock, msg, args, extra) => {
@@ -140,9 +143,7 @@ module.exports = {
         const sub = (args[0] || "").toLowerCase();
 
         try {
-            // ============================================================
-            // SEM ARG / HOME
-            // ============================================================
+            // ---------- SEM ARG / HOME ----------
             if (!sub || sub === "home") {
                 await sock.sendMessage(from, { text: "⏳ Carregando catálogo..." }, { quoted: msg });
                 const lista = await getLista();
@@ -172,9 +173,7 @@ module.exports = {
                 return sock.sendMessage(from, { text: texto + footer() }, { quoted: msg });
             }
 
-            // ============================================================
-            // LISTA
-            // ============================================================
+            // ---------- LISTA ----------
             if (sub === "lista") {
                 await sock.sendMessage(from, { text: "⏳ Carregando catálogo..." }, { quoted: msg });
                 const lista = await getLista();
@@ -187,9 +186,7 @@ module.exports = {
                 }, { quoted: msg });
             }
 
-            // ============================================================
-            // BUSCAR
-            // ============================================================
+            // ---------- BUSCAR ----------
             if (sub === "buscar" || sub === "search" || sub === "b") {
                 const termo = args.slice(1).join(" ");
                 if (!termo) {
@@ -214,9 +211,7 @@ module.exports = {
                 }, { quoted: msg });
             }
 
-            // ============================================================
-            // INFO
-            // ============================================================
+            // ---------- INFO ----------
             if (sub === "info" || sub === "i") {
                 const alvo = args.slice(1).join(" ");
                 if (!alvo) {
@@ -248,9 +243,7 @@ module.exports = {
                 return sock.sendMessage(from, { text: texto + footer() }, opts);
             }
 
-            // ============================================================
-            // EPISÓDIOS
-            // ============================================================
+            // ---------- EPISÓDIOS ----------
             if (sub === "eps" || sub === "ep" || sub === "episodios") {
                 const alvo = args.slice(1).join(" ");
                 if (!alvo) {
@@ -278,13 +271,9 @@ module.exports = {
                 }, { quoted: msg });
             }
 
-            // ============================================================
-            // PLAY
-            // ============================================================
+            // ---------- PLAY ----------
             if (sub === "play" || sub === "assistir" || sub === "p") {
                 let resto = args.slice(1);
-
-                // Detecta flag de modo no final: "arquivo" | "file" | "video" | "mp4"
                 let modo = "link";
                 const ultimo = (resto[resto.length - 1] || "").toLowerCase();
                 if (["arquivo", "file", "vid", "video", "mp4"].includes(ultimo)) {
@@ -328,30 +317,36 @@ module.exports = {
 
                 const legenda = `▶️ *${titulo(a)}* — ${nomeEp(ep)}`;
 
-                // HLS (.m3u8) nunca é reproduzível no WhatsApp — sempre link
+                // 1) Verifica se o link está VIVO antes de qualquer coisa
+                const linkVivo = await checkLink(url);
+                if (!linkVivo) {
+                    return sock.sendMessage(from, {
+                        text: `${legenda}\n\n❌ *Episódio indisponível.*\n\nO link retornado pela API está quebrado (o arquivo provavelmente foi removido do archive.org). Tente outro episódio ou outro anime.` + footer()
+                    }, { quoted: msg });
+                }
+
+                // 2) HLS (.m3u8) nunca reproduz no WhatsApp — sempre link
                 if (ehM3u8(url)) {
                     return sock.sendMessage(from, {
                         text: `${legenda}\n\n🔗 *Link (HLS .m3u8):*\n${url}\n\n⚠️ Este episódio é streaming HLS. Abra o link em um player compatível (VLC, MX Player) ou navegador.` + footer()
                     }, { quoted: msg });
                 }
 
-                // ---- MODO PADRÃO: só link (leve) ----
+                // 3) MODO PADRÃO: só link (leve)
                 if (modo === "link") {
                     return sock.sendMessage(from, {
                         text: `${legenda}\n\n🔗 *Link:*\n${url}\n\n_Dica: adicione "arquivo" no fim p/ receber o vídeo (<= 100MB)._` + footer()
                     }, { quoted: msg });
                 }
 
-                // ---- MODO ARQUIVO: verifica tamanho e escolhe estratégia ----
+                // 4) MODO ARQUIVO: verifica tamanho e envia
                 const size = await getSize(url);
-
                 if (size > MAX_FILE_BYTES) {
                     return sock.sendMessage(from, {
                         text: `${legenda}\n\n⚠️ Vídeo com ~${fmtMB(size)} — acima do limite de 100MB do WhatsApp. Enviando só o link.\n\n🔗 *Link:*\n${url}` + footer()
                     }, { quoted: msg });
                 }
 
-                // Informa o usuário do que vai acontecer
                 if (size > VIDEO_DIRECT_LIMIT) {
                     await sock.sendMessage(from, {
                         text: `📤 Vídeo grande (~${fmtMB(size)}). Enviando como documento — pode demorar um pouco...`
@@ -365,15 +360,12 @@ module.exports = {
                 const enviado = await tentarEnviarMidia(sock, from, url, legenda + footer(), msg, size);
                 if (enviado) return;
 
-                // Fallback final: só o link
                 return sock.sendMessage(from, {
                     text: `${legenda}\n\n⚠️ Não foi possível enviar o arquivo diretamente. Segue o link:\n\n🔗 *Link:*\n${url}` + footer()
                 }, { quoted: msg });
             }
 
-            // ============================================================
             // Sub desconhecido
-            // ============================================================
             return sock.sendMessage(from, {
                 text: `❓ Subcomando "*${sub}*" inválido.\n\nUse: !animes, !animes lista, !animes buscar <nome>, !animes info <nome>, !animes eps <nome>, !animes play <nome> <ep> [arquivo]` + footer()
             }, { quoted: msg });
