@@ -4,7 +4,7 @@ const axios = require('axios');
 
 module.exports = {
     nome: "anime",
-    aliases: ["animes", "animeinfo"],
+    aliases: ["aninfo", "animeinfo"],
     descricao: "Busca informações sobre animes",
     categoria: "pesquisa",
     exemplo: "!anime Naruto",
