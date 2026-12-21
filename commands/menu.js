@@ -142,6 +142,30 @@ function buildMenuForCategory(userName, categoryKey) {
     return text;
 }
 
+/**
+ * Envia a lista de comandos de uma categoria com botões de ação.
+ * Inclui atalhos extras para categorias com comandos "estrela" (ex.: animes).
+ */
+function buildCategoryRows(category, commands) {
+    const rows = commands.map(cmd => ({
+        id: `cmd:${cmd.nome}`,
+        title: `!${cmd.nome}`,
+        description: cmd.descricao,
+    }));
+
+    // Atalho especial: se a categoria inclui o comando "animes", adiciona um
+    // botão que abre direto o catálogo (poupa o usuário digitar "!animes lista").
+    if (category === 'download' && commands.some(c => c.nome === 'animes')) {
+        rows.unshift({
+            id: 'cmd:animes lista',
+            title: '📺 Catálogo completo de animes',
+            description: 'Abre o catálogo de todos os animes grátis'
+        });
+    }
+
+    return rows;
+}
+
 module.exports = {
     nome: "menu",
     descricao: "Exibe o menu principal (use !menu <categoria>)",
@@ -196,16 +220,13 @@ module.exports = {
         if (commandArgs && commandArgs.length > 0) {
             const sub = buildMenuForCategory(userName, commandArgs[0]);
             if (sub) {
-                const commands = groupCommands(loadedCommands)[commandArgs[0].toLowerCase()] || [];
+                const key = commandArgs[0].toLowerCase();
+                const commands = groupCommands(loadedCommands)[key] || [];
                 return sendList(
                     sock,
                     fromJid,
                     sub,
-                    commands.map(cmd => ({
-                        id: `cmd:${cmd.nome}`,
-                        title: `!${cmd.nome}`,
-                        description: cmd.descricao,
-                    })),
+                    buildCategoryRows(key, commands),
                     'Abrir comando',
                     footer(),
                     { quoted: msg }
@@ -254,6 +275,7 @@ module.exports = {
         menuText += '\n';
         menuText += caixa('💡 *DICAS RÁPIDAS*') + `\n\n`;
         menuText += `• ${formatCommand('menu download')} → só os downloads\n`;
+        menuText += `• ${formatCommand('animes')} → catálogo de animes grátis\n`;
         menuText += `• ${formatCommand('ajuda <cmd>')} → ajuda detalhada\n`;
         menuText += `• ${formatCommand('projetos')} → conheça os projetos CarsaiMz\n`;
         menuText += `• Envie imagem/vídeo com legenda *s* → figurinha!\n\n`;
@@ -262,6 +284,7 @@ module.exports = {
         // A lista interativa abre ações diretas; se o cliente não a suportar, mostra comandos copiáveis.
         const atalhosMenu = [
             { id: 'cmd:menu categorias 1', title: '📂 Ver categorias', description: 'Abrir lista interativa de categorias' },
+            { id: 'cmd:animes', title: '📺 Animes grátis', description: 'Catálogo, busca, episódios e player' },
             { id: 'cmd:projetos', title: '🌐 Os meus projetos', description: 'CarsaiMz, CarsaiDev, LMS e IPT' },
             { id: 'cmd:ping', title: '⚡ Ping do bot', description: 'Verificar se o bot está online' },
             { id: 'cmd:apoiar', title: '💜 Apoiar o bot' },
