@@ -23,7 +23,7 @@
  */
 const { footer } = require('../lib/utils');
 
-const CMD = 'animes';
+// const CMD = 'animes';
 const API = (process.env.ANIMES_API || 'https://apigratuita-animesgratis-derq.vercel.app').replace(/\/+$/, '');
 const TIMEOUT_MS = 20000;
 const TTL_LISTA = 10 * 60 * 1000;
@@ -445,7 +445,7 @@ function ajuda(p) {
 
 /* ---------------- Comando ---------------- */
 module.exports = {
-    nome: CMD,
+    nome: 'animes',
     descricao: 'Busca animes e envia o LINK dos episódios (API Animes Grátis)',
     categoria: 'download',
     aliases: ['animesgratis','ag','assistiranimes'],
