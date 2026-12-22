@@ -566,6 +566,8 @@ code {
 .cb-tag-muted { background: #f1f3f7; color: var(--muted); }
 .cb-tag-blue { background: #e8eeff; color: #3f6df1; }
 .cb-tag-green { background: #e3f7ef; color: #1d9d72; }
+.cb-tag-ok { background: #e3f7ef; color: #1d9d72; }
+.cb-tag-warn { background: var(--warning-bg); color: #c77e14; }
 .cb-tag-orange { background: var(--warning-bg); color: #c77e14; }
 .cb-tag-red { background: #fde9ea; color: var(--danger); }
 

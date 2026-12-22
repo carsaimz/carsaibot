@@ -98,6 +98,7 @@ Sobe junto com o bot no mesmo processo. Páginas:
 | **Números & contas** | Adicionar número (+ duração/aluguel), código de pareamento, QR sob pedido, limpar/reconectar/renovar/remover contas, reiniciar tudo |
 | **Comandos** | Lista completa com busca, categorias e aliases |
 | **Canais** | Registar/remover canais (newsletters) que o bot deve ler |
+| **Grupos (aprovação)** | Aprovar/retirar aprovação dos grupos em que o bot está, com filtros por estado (o bot só responde em grupos aprovados — ver §7.1) |
 | **Donos** | Gerir donos extra (exige senha do painel alterada) |
 | **Configurações** | **Quase todas as configurações do bot** (ver §6), IA multi-provedor com teste ao vivo |
 | **Logs** | Últimos eventos com filtro por nível |
@@ -127,7 +128,8 @@ Chaves principais (todas editáveis no site também):
 | `commandCooldown` / `maxCommandsPerMinute` | número | Anti-spam por usuário e por chat |
 | `autoSticker` | sim/nao | Responder "s" em mídia com figurinha |
 | `antilink` | sim/nao | Anti-link global em grupos |
-| `requireBotAdminInGroups` | sim/nao | Exigir admin para responder em grupos (padrão **não** — responde em todos os grupos) |
+| `requireGroupApproval` | sim/nao | **Só responder em grupos APROVADOS pelo dono** (padrão **sim**; aprovação com `!aprovargrupo`/`!grupos` ou na página Grupos do site) |
+| `requireBotAdminInGroups` | sim/nao | Nos grupos aprovados, exigir ainda que o bot seja admin (padrão **não**; secundário à aprovação) |
 | `onlyAdminMode` | sim/nao | Só admins usam comandos |
 | `allowNewsletters` | sim/nao | Atuar nos canais registados |
 | `boasVindas` | sim/nao | Boas-vindas/despedida em grupos |
@@ -146,9 +148,33 @@ Chaves principais (todas editáveis no site também):
 
 - **200+ comandos** em 15 categorias: `informacao`, `diversao`, `grupos`, `admin`, `saude`, `religiao`, `utilidades`, `dono`, `pesquisa`, `ciencia`, `jogos`, `multimidia`, `dev`, `download`, `esportes`.
 - Veja tudo com `!menu` (ou `!comandos`), ou na página **Comandos** do site (com busca e aliases).
-- Comandos de dono: `!contas`, `!alugar`, `!dono`, `!broadcast`, `!config`, `!dashboard`, `!logs`, `!canais`, `!postcanal`, `!eval`, `!exec`, `!backupcmd`, entre outros.
+- Comandos de dono: `!contas`, `!alugar`, `!grupos`, `!aprovargrupo`, `!desaprovargrupo`, `!dono`, `!broadcast`, `!config`, `!dashboard`, `!logs`, `!canais`, `!postcanal`, `!eval`, `!exec`, `!backupcmd`, entre outros.
 - Recarregar comandos sem reiniciar: `!atualizarcmd` (ou `!reload`).
 - A lista viva de comandos está na pasta `commands/` — um arquivo = um comando (com `nome`, `descricao`, `categoria`, `aliases`, `executar`).
+
+### 7.1 Aprovação de grupos (v0.3.0)
+
+O bot **só responde em grupos aprovados pelo dono** (admin ou não). O estado fica em `database/grupos.json`.
+
+```
+!aprovargrupo              — aprova o grupo ATUAL (dono; funciona de dentro de grupo pendente)
+!aprovargrupo <id@g.us>    — aprova por ID
+!desaprovargrupo           — retira a aprovação do grupo atual (dono)
+!grupos                    — lista grupos do bot com estado ✅/⏳
+!grupos aprovar <n>        — aprova pelo número da lista
+!grupos desaprovar <n>     — desaprova pelo número da lista
+!grupos pendentes          — só os não aprovados
+```
+
+No painel web, a página **Grupos (aprovação)** faz tudo isto com botões. O portão liga/desliga com `requireGroupApproval` (site/chat/env).
+
+### 7.2 Botões interativos (v0.3.0)
+
+Os menus e listas do bot usam o formato atual do WhatsApp (interactiveMessage + native flow: `quick_reply` e `single_select`). Ao tocar num botão, a resposta é convertida no comando equivalente (`cmd:animes` → `!animes`; `cmd:animes lista` → `!animes lista`). Se o cliente não suportar, o bot envia os formatos legados e, em último caso, texto com os comandos copiáveis — nada de mensagens que não aparecem.
+
+### 7.3 Animes Grátis (v0.3.0)
+
+`!animes` é comando próprio (aliases `!ag`, `!animesgratis`, `!assistiranimes`) — catálogo do dono com links dos episódios para assistir no navegador: `!animes <título>` · `<título> <ep>` · `lista` · `alta` · `novos` · `dublados` · `generos` · `genero <nome>` · `aleatorio` · `buscar <termo>` · `info <id|nome>` · `eps` / `ep <n>` / `prox` / `ant` / `play <nome> <ep>`. O antigo `!anime <nome>` (TMDB) continua como `!anime` / `!aninfo`.
 
 ## 8. Comportamento da conexão (referência técnica)
 

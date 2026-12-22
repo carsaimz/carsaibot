@@ -35,8 +35,10 @@ npm start
 | 🧾 Aluguel/duração | `!alugar <número> 7d` (ou `1h`, `teste` = 30 min; sem prazo = indeterminado). No fim, a sessão encerra e só o dono reativa (`!contas renovar`) |
 | 🧠 IA | Multi-provedor (Gemini, GPT, OpenRouter, FreeLLMAPI, Z.ai) com fallback gratuito e troca automática (`!ia`, `!imgia`) |
 | 📖 Fé | Bíblia completa, Alcorão, hadiths, horários de oração, Hijri, qibla |
-| 👥 Grupos | Abrir/fechar, membros, admins, anti-link, boas-vindas (ligáveis no site) |
+| 👥 Grupos | **Só responde em grupos aprovados pelo dono** (`!aprovargrupo` / página Grupos), abrir/fechar, membros, admins, anti-link, boas-vindas (ligáveis no site) |
+| 🎌 Animes | Catálogo de Animes Grátis (`!animes`): busca, detalhes, **links dos episódios** para assistir no navegador, listas em alta/novos/dublados, gêneros, sessão de episódios |
 | 📥 Downloads | YouTube, TikTok, Instagram, Facebook, Spotify, MediaFire, Mega, Drive |
+| 🤖 Botões interativos | Menus e listas com botões reais do WhatsApp (quick reply/listas — formato atual, não o tipo descontinuado) |
 | 📢 Canais | Lê apenas os canais registados pelo dono (`!canais`, `!canalid`, `!postcanal`) |
 | 🛠️ Utilidades | Clima, câmbio, cripto, ciência/espaço, esportes, saúde, livros, tradução, figurinhas, TTS, jogos, APIs públicas |
 | 🖥️ Painel web | Estatísticas, gráficos, contas/aluguéis, **quase todas as configurações pelo navegador**, logs ao vivo |
@@ -64,4 +66,4 @@ npm start
 
 ---
 
-CarsaiBot v0.2.0 — desenvolvido por **CarsaiDev** 🇲🇿
+CarsaiBot v0.3.0 — desenvolvido por **CarsaiDev** 🇲🇿

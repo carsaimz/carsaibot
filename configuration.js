@@ -103,11 +103,14 @@ module.exports = {
     simulateTyping: envBool('SIMULATE_TYPING', true),
 
     // ===================== RESTRIÇÕES DE GRUPO =====================
-    // Se true, só responde comandos em grupos onde o bot é administrador.
-    // Privado sempre responde. Padrão: FALSE — o bot responde em TODOS os
-    // grupos (admin ou não). Ligue isto apenas se quiser o modo restrito
-    // (ex.: bot dedicado a gerir grupos). Muda também no site (Configurações)
-    // ou no chat com "!config requireBotAdminInGroups nao".
+    // APROVAÇÃO DE GRUPOS (v0.3.0 — regra do dono): o bot SÓ responde em
+    // grupos APROVADOS pelo dono, admin ou não. Grupo não aprovado: comandos
+    // ignorados (dono recebe aviso com o passo-a-passo). Aprovação no chat
+    // (!aprovargrupo) ou no painel (página Grupos). Privado sempre responde.
+    requireGroupApproval: envBool('REQUIRE_GROUP_APPROVAL', true),
+
+    // Se true, os grupos aprovados exigem ainda que o bot seja administrador
+    // (regra antiga, agora secundária à aprovação — padrão FALSE).
     requireBotAdminInGroups: envBool('REQUIRE_BOT_ADMIN', false),
 
     // Se true, o bot só responde a admins de grupo (quando aplicável)

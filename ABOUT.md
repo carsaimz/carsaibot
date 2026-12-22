@@ -36,8 +36,23 @@ O CarsaiBot é um **bot completo para WhatsApp** criado em Moçambique, parte do
 - **Bíblia completa em português** (`!biblia`, `!versiculo`, `!salmo`, `!proverbio`, `!evangelho`, `!devocional`, `!oracao`).
 - **Islamismo**: Alcorão árabe + português (`!alcorao`), hadiths autênticos (`!hadith`), horários de oração (`!salat`), calendário Hijri (`!hijri`), direção de Meca (`!qibla`), súplicas (`!dua`), índice de fé (`!fe`).
 
-### 👥 Gestão de grupos
-Abrir/fechar, adicionar/remover membros, promover/rebaixar admins, anti-link automático, descrição, boas-vindas/despedida (ligáveis no site), marcar todos. **Responde em todos os grupos por padrão**; se quiser o modo restrito (só onde é administrador), ligue `requireBotAdminInGroups` no site (Configurações) ou com `!config` no chat.
+### 👥 Gestão de grupos (com aprovação — v0.3.0)
+**Regra nova: o bot só responde em grupos APROVADOS pelo dono** — admin ou não, a aprovação é obrigatória. Grupo sem aprovação: comandos ignorados silenciosamente (o dono recebe um aviso com o passo-a-passo). Boas-vindas/despedida também só saem em grupos aprovados.
+
+- **Aprovar:** `!aprovargrupo` de dentro do grupo (o dono consegue aprovar DE DENTRO de um grupo ainda não aprovado) · `!grupos aprovar 2` (pelo número da lista) · `!aprovargrupo <id@g.us>` · painel web → página **Grupos (aprovação)** → Aprovar.
+- **Desaprovar:** `!desaprovargrupo` · `!grupos desaprovar <n>` · botão no painel.
+- **Listar:** `!grupos` (dono) — todos os grupos do bot com estado ✅/⏳, IDs e membros; `!grupos pendentes`.
+- O portão liga/desliga no site (Configurações → `requireGroupApproval`) ou com `!config requireGroupApproval sim|nao` — padrão **ligado**.
+- Além disso: abrir/fechar, adicionar/remover membros, promover/rebaixar admins, anti-link automático, descrição, boas-vindas/despedida (ligáveis no site), marcar todos. O antigo modo restrito (`requireBotAdminInGroups`) continua opcional para os grupos aprovados.
+
+### 🎌 Animes (novo em v0.3.0 — comando próprio do dono)
+Catálogo de **Animes Grátis** (`!animes`, aliases `!ag`, `!animesgratis`, `!assistiranimes`): busca animes e envia o **link do episódio** para assistir no navegador — não baixa, não usa ffmpeg, não consome disco.
+
+- `!animes <título>` — detalhes com imagem · `!animes <título> <ep>` — link direto do episódio
+- `!animes lista` — catálogo completo · `!animes alta` — em alta · `!animes novos` — atualizados · `!animes dublados`
+- `!animes generos` / `genero <nome>` · `!animes aleatorio` · `!animes buscar <termo>` / `info <id|nome>`
+- Sessão de episódios: `!animes eps [página]`, `!animes ep <n>`, `!animes prox` / `ant`, `!animes play <nome> <ep>`
+- API própria (Animes Grátis) com cache, paginação e verificação de links; botões no menu apontam para `!animes` e `!animes lista`.
 
 ### 📥 Downloads
 YouTube (MP3/MP4), TikTok, Instagram, Facebook, Spotify, MediaFire, Mega, Google Drive, Pinterest, imagens/vídeos/áudios, conversões (sticker → imagem, áudio → MP3, texto → PDF).
@@ -66,6 +81,7 @@ Corre **junto com o bot**, no mesmo processo e porta (0.0.0.0) — funciona em h
 
 - Estatísticas ao vivo: uptime, mensagens recebidas/enviadas, erros, memória, gráficos (por hora, por tipo de conversa, comandos mais usados).
 - **Números & contas:** adicionar número com duração/aluguel, código de pareamento, QR sob pedido, limpar sessão, reconectar, **renovar**, remover, reiniciar tudo.
+- **Grupos (aprovação):** aprovar/retirar aprovação dos grupos em que o bot está, com filtros por estado (v0.3.0).
 - **Configurações:** quase todas as configurações do bot pelo navegador (sem terminal), incluindo IA com teste ao vivo.
 - Comandos com busca, canais, donos e logs com filtro por nível.
 - Login por senha (troque a padrão); páginas renderizadas no servidor (sem conteúdo duplicado).
@@ -85,9 +101,11 @@ WhatsApp ⇄ Baileys (socket por conta) ⇄ fila anti-ban ⇄ comandos (commands
                 │
                 ├─ lib/accounts.js  — multi-contas + períodos/aluguel
                 ├─ lib/botstate.js  — estado por conta (QR sob pedido, pareamento)
+                ├─ lib/groups.js    — aprovação de grupos (database/grupos.json)
+                ├─ lib/buttons.js   — botões interativos (interactiveMessage/native flow)
                 ├─ lib/queue.js     — delay + "Digitando..."
                 ├─ lib/dashboard.js — API do painel (Express, mesma porta)
-                └─ database/        — sessões, contas, overrides, estatísticas
+                └─ database/        — sessões, contas, grupos, overrides, estatísticas
 ```
 
 Node.js ≥ 18 · Express · Baileys 7 · Chart.js (painel) · QRenCode (QR sob pedido).

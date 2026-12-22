@@ -2,7 +2,32 @@
 
 Todas as mudanças notáveis deste projeto são documentadas neste arquivo.
 
-> **Política de versão:** a partir da **v0.1.0**, cada atualização **incrementa a versão** (minor para recursos novos, patch para correções). O histórico abaixo está consolidado: tudo o que foi feito antes da v0.2.0 ficou agrupado na versão correspondente, **sem entradas repetidas**.
+> **Política de versão:** a partir da **v0.1.0**, cada atualização **incrementa a versão** (minor para recursos novos, patch para correções). O histórico abaixo está consolidado: tudo o que foi feito antes ficou agrupado na versão correspondente, **sem entradas repetidas**.
+
+---
+
+## [0.3.0] - 2026-12-22 — Aprovação de grupos + botões que funcionam + !animes
+
+### Adicionado
+
+- **Aprovação de grupos (regra do dono):** o bot **só responde em grupos APROVADOS** — admin ou não, a aprovação é obrigatória. Grupo não aprovado: comandos **ignorados silenciosamente** para os membros; o dono recebe um aviso com o passo-a-passo (limitado a 1 a cada 10 min por grupo, sem spam). Boas-vindas/despedida também só saem em grupos aprovados.
+  - **Aprovar:** de dentro do grupo com `!aprovargrupo` (o dono pode aprovar DE DENTRO de um grupo ainda não aprovado — os comandos `!aprovargrupo`, `!grupos` e `!id` passam pelo portão), ou `!grupos aprovar 2` (pelo número da lista), ou `!aprovargrupo <id@g.us>`, ou pelo painel web (nova página **Grupos (aprovação)** → Aprovar).
+  - **Desaprovar:** `!desaprovargrupo` (no grupo) / `!grupos desaprovar <n>` / botão no painel — o bot volta a ignorar os comandos desse grupo.
+  - **Listar:** `!grupos` (dono) lista todos os grupos em que o bot é membro com estado ✅/⏳, IDs e membros; `!grupos pendentes` só os sem aprovação.
+  - Estado persistido em `database/grupos.json` (sobrevive a reinícios). Portão liga/desliga em três lugares: painel (Configurações → `requireGroupApproval`), chat (`!config requireGroupApproval sim|nao`) e variável `REQUIRE_GROUP_APPROVAL`. Padrão: **ligado**.
+- **Comando novo `!animes` (do dono): catálogo de Animes Grátis** — busca animes e envia o LINK dos episódios para assistir no navegador (não baixa, não gasta disco). `!animes <título>` detalhes com imagem · `!animes <título> <ep>` link direto do episódio · `!animes lista` catálogo completo · `!animes alta` / `novos` / `dublados` · `!animes generos` / `genero <nome>` · `!animes aleatorio` · sessão com `!animes eps` / `ep <n>` / `prox` / `ant`. API própria (Animes Grátis), com cache e paginação. "animes" deixou de ser alias de `anime` e é agora comando próprio (o antigo `!anime <nome>` TMDB continua, alias `!aninfo`).
+- **Botões do `!animes` no menu (ligação verificada):** o atalho do menu principal chama o comando `!animes` (id `cmd:animes` → vira `!animes`: ajuda + lista "Em alta") e, dentro do sub-menu de downloads, o atalho extra "Catálogo completo de animes" usa `cmd:animes lista` → `!animes lista`. Os IDs dos botões correspondem exatamente aos subcomandos que existem no comando — botão e comando ligados corretamente.
+- **Página Grupos (aprovação) no painel web:** lista todos os grupos em que o bot está (com nome, ID, membros), estado de aprovação, filtros (só aprovados / só pendentes / bot já não é membro) e botões **Aprovar / Retirar aprovação / Apagar registo**. API nova: `GET/POST /api/groups`.
+
+### Corrigido
+
+- **Botões nunca apareciam nas conversas.** A causa: os envios usavam `buttonsMessage` (botões clássicos), tipo que o WhatsApp **descontinuou** — a mensagem chegava sem botões ou nem chegava. Refeito o `lib/buttons.js` para usar o formato que o próprio WhatsApp usa hoje: **`interactiveMessage` + native flow** (`quick_reply` até 10 botões; `single_select` para listas; header de imagem para mídia + botões num único envio), com fallback para os formatos legados e, em último caso, texto com os comandos copiáveis. A resposta de um botão continua a ser convertida em comando (`cmd:animes` → `!animes`). Validado no Baileys 7: o proto é construído com `quick_reply` + `paramsJson` e `messageVersion: 1`.
+- Painel: etiquetas de estado dos grupos e contagem "aprovados/total" na página Grupos; classes CSS novas (`cb-tag-ok`, `cb-tag-warn`).
+
+### Alterado
+
+- `requireBotAdminInGroups` ficou **secundário** à aprovação de grupos (opcional: os grupos aprovados podem ainda exigir o bot como admin; padrão continua **falso**).
+- Cache-busting das assets do painel incrementado (navegador não volta a carregar `app.js`/`style.css` antigos).
 
 ---
 

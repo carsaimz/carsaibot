@@ -34,7 +34,7 @@ const NOVOS = {
     'abrir.js':         ['abrirgrupo', 'open', 'unlock'],
     'adicionar.js':     ['add', 'addmembro', 'addparticipante'],
     'ajuda.js':         ['suporte', 'docs', 'faqmenu'],
-    'anime.js':         ['animes', 'animeinfo'],
+    'anime.js':         ['aninfo', 'animeinfo'], // "animes" virou comando próprio em v0.3.0
     'antilink.js':      ['nolink', 'antilinks', 'protegerlinks'],
     'apostar.js':       ['bet', 'aposta', 'roleta'],
     'ator.js':          ['actor', 'atores'],

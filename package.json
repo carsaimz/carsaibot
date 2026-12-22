@@ -1,6 +1,6 @@
 {
   "name": "carsaibot",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Bot modular e profissional para WhatsApp, desenvolvido com a versão mais recente do Baileys. Parte do ecossistema CarsaiMz, oferece automação avançada, gerenciamento de grupos e arquitetura escalável para desenvolvedores e empreendedores em Moçambique e além.",
   "main": "index.js",
   "type": "commonjs",

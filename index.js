@@ -32,6 +32,7 @@ const botctl = require('./lib/botctl');
 const config = require('./configuration');
 const owners = require('./lib/owners');
 const channels = require('./lib/channels');
+const groups = require('./lib/groups');
 const runtimeConfig = require('./lib/runtimeconfig');
 const accounts = require('./lib/accounts');
 const botstate = require('./lib/botstate');
@@ -578,9 +579,45 @@ function registerMessageHandlers(sock, idConta) {
                 }
             }
 
-            // ===== PORTÃO DE GRUPO: bot responde apenas onde é ADMIN =====
-            // Privado sempre responde. Em grupos sem admin, comandos são
-            // ignorados silenciosamente (com aviso no log, sem mensagem).
+            // ===== PORTÃO DE GRUPOS: só grupos APROVADOS pelo dono (v0.3.0) =====
+            // Nova regra: o bot responde APENAS em grupos aprovados — não
+            // importa se o bot é admin ou não. Grupo não aprovado:
+            //   • membros: comandos ignorados silenciosamente
+            //   • dono: recebe um aviso (limitado a 1/10min por grupo) com o
+            //     passo-a-passo; e PODE aprovar de dentro do grupo — os
+            //     comandos de gestão (!aprovargrupo, !grupos, !id) passam.
+            // requireGroupApproval=false desliga o portão (responde em todos).
+            if (isGroup && config.requireGroupApproval && !groups.foiAprovado(from)) {
+                groups.atualizarMeta(from, {}); // regista o grupo como conhecido/não aprovado
+                const ehDonoAqui = msg.key.fromMe || owners.isOwner(sender, altSender);
+                // Bootstrap de aprovação: dono aprova/lista o grupo DE DENTRO dele
+                const cmdBoot = text.startsWith(config.prefix)
+                    ? text.slice(config.prefix.length).trim().split(/ +/)[0].toLowerCase()
+                    : '';
+                const bootstrapeAprovacao = ehDonoAqui
+                    && ['aprovargrupo', 'aprovargp', 'grupos', 'id'].includes(cmdBoot);
+                if (!bootstrapeAprovacao) {
+                    if (ehDonoAqui) {
+                        if (groups.podeAvisarAgora(from)) {
+                            console.log(colors.warning(`[GRUPO] Aviso de aprovação enviado ao dono em ${from}`));
+                            await sock.sendMessage(from, {
+                                text: `🔒 *Grupo não aprovado*\n\nEste bot só responde em grupos aprovados pelo dono — admin ou não, a aprovação é obrigatória.\n\n*Para aprovar ESTE grupo* (dono):\n• Envie *${config.prefix}aprovargrupo* aqui, ou\n• Painel web → página *Grupos* → Aprovar\n\nOutros comandos de dono: *${config.prefix}grupos* (lista com estado) e *${config.prefix}desaprovargrupo*.${footer()}`,
+                                mentions: [sender],
+                            }).catch(() => {});
+                        } else {
+                            console.log(colors.warning(`[GRUPO] Ignorando (não aprovado, aviso em cooldown) em ${from}`));
+                        }
+                    } else {
+                        console.log(colors.warning(`[GRUPO] Ignorando "${text.substring(0, 30)}" em ${from} (grupo não aprovado)`));
+                    }
+                    return;
+                }
+                // É dono usando comando de gestão de aprovação: segue para o fluxo normal
+            }
+
+            // ===== PORTÃO DE ADMIN (opcional, OFF por padrão) =====
+            // Ficou secundário à aprovação: ligue apenas se quiser que os
+            // grupos aprovados exijam também o bot como admin.
             if (isGroup && config.requireBotAdminInGroups && botNumber) {
                 const botIsAdmin = await isBotGroupAdmin(sock, from, botNumber);
                 if (!botIsAdmin) {
@@ -667,7 +704,7 @@ function registerMessageHandlers(sock, idConta) {
                 if (command) {
                     try {
                         await command.executar(sock, msg, args, {
-                            readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache, owners, channels,
+                            readDB, saveDB, config, state, isOwner, isBotGroupAdmin, invalidateAdminCache, owners, channels, groups,
                             contas: contasAPI, contaId: idConta,
                         });
                         console.log(colors.success(`[CMD]${etiquetaConta} ${commandName} executado com sucesso`));
@@ -736,8 +773,17 @@ function registerMessageHandlers(sock, idConta) {
             const metadata = await sock.groupMetadata(from).catch(() => null);
             if (!metadata) return;
 
+            // Mantém o nome/membros do grupo no registo da aprovação (página Grupos)
+            groups.atualizarMeta(from, { nome: metadata.subject, tamanho: metadata.participants?.length || null });
+
             if (anu.action === 'promote' || anu.action === 'demote') {
                 invalidateAdminCache(from);
+            }
+
+            // Boas-vindas/despedida SÓ em grupos aprovados (mesma regra dos comandos)
+            if (config.requireGroupApproval && !groups.foiAprovado(from)) {
+                console.log(colors.warning(`[GRUPO] Evento ${anu.action} em ${from} (não aprovado) — sem mensagens`));
+                return;
             }
 
             for (const participant of anu.participants) {

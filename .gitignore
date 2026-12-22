@@ -11,6 +11,8 @@ database/stats.json
 database/owners.json
 database/config.json
 database/canais.json
+# Aprovação de grupos (estado runtime, v0.3.0)
+database/grupos.json
 
 # Ambiente e logs
 .env
