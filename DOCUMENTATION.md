@@ -176,6 +176,17 @@ Os menus e listas do bot usam o formato atual do WhatsApp (interactiveMessage + 
 
 `!animes` é comando próprio (aliases `!ag`, `!animesgratis`, `!assistiranimes`) — catálogo do dono com links dos episódios para assistir no navegador: `!animes <título>` · `<título> <ep>` · `lista` · `alta` · `novos` · `dublados` · `generos` · `genero <nome>` · `aleatorio` · `buscar <termo>` · `info <id|nome>` · `eps` / `ep <n>` / `prox` / `ant` / `play <nome> <ep>`. O antigo `!anime <nome>` (TMDB) continua como `!anime` / `!aninfo`.
 
+### 7.4 Comando Play — assistir filmes e séries (v0.4.0)
+
+Novo scraper `lib/comandoplay.js` ligado aos comandos de filmes/séries. Fonte: **comandoplay.tv** (tema MovieWP). O bot procura o mesmo título lá e devolve os links finais de reprodução (`watch.brstream.cc/watch?v=...`), resolvendo sozinho os embeds `embedplay.icu` (o player real fica nos botões da página deles).
+
+- **`!filme <título>`** (`!movie` `!filmes` `!cinema`) — infos TMDB + servidores do Comando Play em links clicáveis (+ download quando existe). Ambiguidade → botões com os outros resultados.
+- **`!serie <título>`** (`!series` `!tv` `!tvshow`) — infos TMDB + botões por temporada. **`!serie <slug> temp <n>`** (ou botão) lista TODOS os episódios da temporada com o link de assistir de cada um e o download; sessão de 20 min permite `!serie temp <n>` sem repetir o nome.
+- **`!assistir <título>`** (`!ver` `!comandoplay` `!cp`) — busca rápida: séries devolvem botões de temporada + "Não é? …" com alternativas; filmes devolvem os servidores diretos. Aceita slug direto (`!assistir the-boys`).
+- **`!dominiopublico`** (`!gratis` `!classicos`) — a busca antiga de filmes LEGAIS no Internet Archive (domínio público/CC), preservada do dono.
+
+Detalhes técnicos: busca pela API do tema (`wp-json/moviewp/search/?keyword=…&nonce=…`, nonce extraído do HTML); séries têm mapa `var streaming`/`var download` com chaves `s<temporada>_<episódio>`; filmes têm âncoras dentro de `class="multi"`; matching do título normalizado (sem acentos) com IMDb de reserva; HTTP por **curl** porque a Cloudflare bloqueia o fingerprint TLS do Node; caches: buscas 10 min, páginas 30 min, embeds 1 h. Resolução de episódios com concorrência 5 e espaçamento leve.
+
 ## 8. Comportamento da conexão (referência técnica)
 
 | Evento | O que o bot faz |

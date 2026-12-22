@@ -54,6 +54,9 @@ Catálogo de **Animes Grátis** (`!animes`, aliases `!ag`, `!animesgratis`, `!as
 - Sessão de episódios: `!animes eps [página]`, `!animes ep <n>`, `!animes prox` / `ant`, `!animes play <nome> <ep>`
 - API própria (Animes Grátis) com cache, paginação e verificação de links; botões no menu apontam para `!animes` e `!animes lista`.
 
+### 🎬 Comando Play (novo em v0.4.0)
+Além das infos do TMDB, `!filme` `!serie` `!assistir` procuram o título no **comandoplay.tv** e devolvem **links diretos para assistir no navegador** (e baixar, quando há). Séries: botões por temporada e lista de episódios com o link de cada um. Os embeds `embedplay.icu` são resolvidos automaticamente para o player final (`watch.brstream.cc`). Filmes LEGAIS em domínio público continuam em `!dominiopublico` (`!gratis` `!classicos`).
+
 ### 📥 Downloads
 YouTube (MP3/MP4), TikTok, Instagram, Facebook, Spotify, MediaFire, Mega, Google Drive, Pinterest, imagens/vídeos/áudios, conversões (sticker → imagem, áudio → MP3, texto → PDF).
 

@@ -37,6 +37,7 @@ npm start
 | 📖 Fé | Bíblia completa, Alcorão, hadiths, horários de oração, Hijri, qibla |
 | 👥 Grupos | **Só responde em grupos aprovados pelo dono** (`!aprovargrupo` / página Grupos), abrir/fechar, membros, admins, anti-link, boas-vindas (ligáveis no site) |
 | 🎌 Animes | Catálogo de Animes Grátis (`!animes`): busca, detalhes, **links dos episódios** para assistir no navegador, listas em alta/novos/dublados, gêneros, sessão de episódios |
+| 🎬 Comando Play | `!filme` `!serie` `!assistir`: infos do TMDB + **links diretos para assistir** (e baixar) extraídos do comandoplay.tv — séries com botões por temporada e episódio a episódio; filmes legais de domínio público em `!dominiopublico` |
 | 📥 Downloads | YouTube, TikTok, Instagram, Facebook, Spotify, MediaFire, Mega, Drive |
 | 🤖 Botões interativos | Menus e listas com botões reais do WhatsApp (quick reply/listas — formato atual, não o tipo descontinuado) |
 | 📢 Canais | Lê apenas os canais registados pelo dono (`!canais`, `!canalid`, `!postcanal`) |
@@ -66,4 +67,4 @@ npm start
 
 ---
 
-CarsaiBot v0.3.0 — desenvolvido por **CarsaiDev** 🇲🇿
+CarsaiBot v0.4.0 — desenvolvido por **CarsaiDev** 🇲🇿

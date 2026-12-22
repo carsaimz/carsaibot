@@ -6,6 +6,27 @@ Todas as mudanças notáveis deste projeto são documentadas neste arquivo.
 
 ---
 
+## [0.4.0] - 2026-12-22 — Comando Play: !filme !serie !assistir com links para assistir
+
+### Adicionado
+
+- **Integração com o Comando Play (comandoplay.tv) nos comandos de filmes e séries** — além das infos do TMDB, o bot agora procura o MESMO título no Comando Play e devolve os LINKS DIRETOS para assistir no navegador:
+  - `!filme <título>` (aliases `!movie` `!filmes` `!cinema`): infos TMDB (poster, sinopse, elenco, avaliação, bilheteira…) + bloco **ASSISTIR — Comando Play** com os servidores extraídos do código-fonte da página (`watch.brstream.cc/watch?v=...`) + link de download quando existir + página do filme. Se a busca for ambígua, botões com os outros resultados (`!assistir <slug>`).
+  - `!serie <título>` (aliases `!series` `!tv` `!tvshow`): infos TMDB + lista de temporadas do Comando Play em **BOTÕES** (`T1 · 8 eps` …). Ao tocar, `!serie <slug> temp <n>` envia **todos os episódios da temporada com o link de assistir de cada um** e o link de download, com botões para trocar de temporada. Sessão curta: depois de abrir uma série, `!serie temp <n>` funciona sem repetir o nome.
+  - `!assistir <título>` refeito (aliases `!ver` `!comandoplay` `!cp`): busca rápida no Comando Play — série devolve botões por temporada (+ botões "Não é? …" com outros resultados); filme devolve os servidores diretos. Também aceita slug direto (`!assistir the-boys`), que é o formato que os botões dos outros comandos usam.
+  - **Resolução automática de embeds:** os servidores que apontam para `embedplay.icu/player.php?id=...` são abertos e o bot extrai o player real dentro dos botões da página (`playVideo('https://watch.brstream.cc/watch?v=...')`), devolvendo sempre o link final para assistir (brstream primeiro). Resolução com concorrência limitada (5) e cache (embeds 1h, páginas 30 min, buscas 10 min).
+- **Nova lib `lib/comandoplay.js`** — scraper dedicado: busca pela API própria do tema MovieWP (`wp-json/moviewp/search` com nonce extraído do HTML), páginas de detalhe (mapa `var streaming`/`var download` das séries com chaves `s<temp>_<ep>`, âncoras `class="multi"` dos filmes), resolução de embedplay, matching de título (normalizado, com IMDb de reserva) e caches com TTL.
+- **HTTP por curl:** a Cloudflare do Comando Play bloqueia o fingerprint TLS do Node (403 no fetch) mas deixa passar o curl — o scraper passa por `curl` via `child_process` (disponível em Termux/Linux/Mac, onde o bot corre).
+- **Comando `!dominiopublico` (aliases `!gratis` `!classicos`)** — a busca antiga de filmes LEGAIS em domínio público/CC no Internet Archive (antes era o `!assistir`) continua disponível sob este comando, código do dono preservado.
+- Script de teste `scripts/test-comandoplay.js` (scraper) e `scripts/test-comandos.js` (fluxos dos comandos com mock do Baileys) — testados contra o site real (filme, série, temporadas, embedplay, slug, sessão).
+
+### Alterado
+
+- `!assistir` deixou de ser a busca do Internet Archive (movida para `!dominiopublico`); o nome ficou para "onde assistir agora no Comando Play".
+- Ajudas (`!filme` sem argumentos, `!serie` sem argumentos, `!assistir` sem argumentos) atualizadas com os novos fluxos.
+
+---
+
 ## [0.3.0] - 2026-12-22 — Aprovação de grupos + botões que funcionam + !animes
 
 ### Adicionado

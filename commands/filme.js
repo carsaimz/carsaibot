@@ -1,165 +1,178 @@
+/**
+ * commands/filme.js — !filme: TMDB + Comando Play (assistir/baixar)
+ *
+ * 1) Busca o filme no TMDB e envia as informações completas (com poster);
+ * 2) Procura o MESMO filme no Comando Play (comandoplay.tv) — casa o resultado
+ *    por título normalizado (e IMDb de reserva);
+ * 3) Abre a página de detalhes, extrai os servidores de assistir no código-fonte
+ *    (https://watch.brstream.cc/watch?v=...) e resolve os embeds
+ *    (embedplay.icu contém os players reais dentro dos botões);
+ * 4) Envia os LINKS diretos para assistir no navegador + link de download.
+ *
+ * Aliases: !movie !filmes !cinema
+ * 🔧 CarsaiDev - CarsaiBot
+ */
+
 const config = require('../configuration');
 const axios = require('axios');
+const { sendButtons, sendImageButtons } = require('../lib/buttons');
+const cp = require('../lib/comandoplay');
+
+const TMDB_IMG = 'https://image.tmdb.org/t/p/w500';
 
 module.exports = {
     nome: "filme",
     aliases: ["movie", "filmes", "cinema"],
-    descricao: "Busca informações sobre filmes",
+    descricao: "Info de filmes (TMDB) + links para assistir no Comando Play",
     categoria: "pesquisa",
     exemplo: "!filme Titanic",
     executar: async (sock, msg, commandArgs) => {
         const fromJid = msg.key.remoteJid;
-        
+        const responder = (t) => sock.sendMessage(fromJid, { text: t }, { quoted: msg });
+
         if (!commandArgs[0]) {
-            return sock.sendMessage(fromJid, { 
-                text: "🎬 *Como usar:*\n!filme <nome do filme>\n\nExemplos:\n• !filme O Poderoso Chefão\n• !filme Cidade de Deus\n• !filme Interestelar"
-            });
+            return responder(
+                "🎬 *Como usar:*\n!filme <nome do filme>\n\nExemplos:\n" +
+                "• !filme O Poderoso Chefão\n• !filme Cidade de Deus\n• !filme Interestelar\n\n" +
+                "Devolve as infos do TMDB e os links para ASSISTIR no Comando Play."
+            );
         }
-        
-        const query = commandArgs.join(' ');
+
+        const query = commandArgs.join(' ').trim();
         const apiKey = config.tmdbApiKey;
-        
+
         if (!apiKey) {
-            return sock.sendMessage(fromJid, { 
-                text: "❌ API Key não configurada. Adicione sua chave do TMDB no configuration.js"
-            });
+            return responder("❌ API Key do TMDB não configurada. Adicione a chave no configuration.js (tmdbApiKey).");
         }
-        
+
         try {
-            // Busca o filme
-            const searchResponse = await axios.get(
-                `https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&language=pt-BR&query=${encodeURIComponent(query)}`
+            /* ─────────── 1) TMDB ─────────── */
+            const search = await axios.get(
+                `https://api.themoviedb.org/3/search/movie?api_key=${apiKey}&language=pt-BR&query=${encodeURIComponent(query)}`,
+                { timeout: 15000 }
             );
-            
-            if (!searchResponse.data.results || searchResponse.data.results.length === 0) {
-                return sock.sendMessage(fromJid, { 
-                    text: `❌ Nenhum filme encontrado para "${query}"\n💡 Tente usar o título original em inglês`
-                });
+            const resultados = (search.data.results || []).sort((a, b) => b.popularity - a.popularity);
+            if (!resultados.length) {
+                return responder(`❌ Nenhum filme encontrado para "${query}".\n💡 Tente o título original em inglês.`);
             }
-            
-            // Pega o filme mais relevante
-            const movie = searchResponse.data.results.sort((a, b) => b.popularity - a.popularity)[0];
-            const movieId = movie.id;
-            
-            // Busca detalhes completos
-            const detailsResponse = await axios.get(
-                `https://api.themoviedb.org/3/movie/${movieId}?api_key=${apiKey}&language=pt-BR&append_to_response=credits,release_dates`
-            );
-            
-            const details = detailsResponse.data;
-            
-            // Formata a mensagem
+            const movie = resultados[0];
+
+            const details = (await axios.get(
+                `https://api.themoviedb.org/3/movie/${movie.id}?api_key=${apiKey}&language=pt-BR&append_to_response=credits,release_dates,external_ids`,
+                { timeout: 15000 }
+            )).data;
+
+            /* ─────────── 2) Comando Play (em paralelo não bloqueia a resposta) ─────────── */
+            let cpResultado = null; // { disponivel, servidores, downloads }
+            try {
+                const resultadosCP = await cp.buscar(details.title || query, 8);
+                const melhor = cp.melhorResultado(resultadosCP, details.title || query,
+                    (details.release_date || '').slice(0, 4), details.external_ids?.imdb_id || '');
+                if (melhor) {
+                    const filme = await cp.detalhesFilme(melhor.url);
+                    cpResultado = { melhor, ...filme };
+                }
+            } catch (e) {
+                console.error('[filme] Comando Play indisponível:', e.message);
+            }
+
+            /* ─────────── 3) Mensagem TMDB (igual antes) ─────────── */
             let mensagem = `🎬 *${details.title}*`;
-            
-            if (details.original_title !== details.title) {
-                mensagem += `\n*Título Original:* ${details.original_title}`;
-            }
-            
-            if (details.release_date) {
-                const ano = new Date(details.release_date).getFullYear();
-                mensagem += `\n📅 *Ano:* ${ano}`;
-            }
-            
+            if (details.original_title !== details.title) mensagem += `\n*Título Original:* ${details.original_title}`;
+            if (details.release_date) mensagem += `\n📅 *Ano:* ${new Date(details.release_date).getFullYear()}`;
             if (details.runtime) {
-                const horas = Math.floor(details.runtime / 60);
-                const minutos = details.runtime % 60;
-                mensagem += ` • ⏱️ *Duração:* ${horas}h ${minutos}min`;
+                const h = Math.floor(details.runtime / 60);
+                const m = details.runtime % 60;
+                mensagem += ` • ⏱️ *Duração:* ${h}h ${m}min`;
             }
-            
-            // Classificação indicativa
             if (details.release_dates?.results) {
-                const brRelease = details.release_dates.results.find(r => r.iso_3166_1 === 'BR');
-                if (brRelease?.release_dates[0]?.certification) {
-                    mensagem += ` • 📊 *Classificação:* ${brRelease.release_dates[0].certification}`;
-                }
+                const br = details.release_dates.results.find(r => r.iso_3166_1 === 'BR');
+                if (br?.release_dates[0]?.certification) mensagem += ` • 📊 *Class:* ${br.release_dates[0].certification}`;
             }
-            
             mensagem += '\n\n';
-            
-            // Sinopse
             if (details.overview) {
-                const sinopse = details.overview.length > 350 
-                    ? details.overview.substring(0, 350) + '...' 
-                    : details.overview;
-                mensagem += `📝 *Sinopse:* ${sinopse}\n\n`;
+                mensagem += `📝 *Sinopse:* ${details.overview.length > 350 ? details.overview.slice(0, 350) + '...' : details.overview}\n\n`;
             }
-            
-            // Avaliação
             if (details.vote_average) {
-                const estrelas = Math.round(details.vote_average / 2);
+                const est = Math.round(details.vote_average / 2);
                 mensagem += `⭐ *Avaliação:* ${details.vote_average.toFixed(1)}/10`;
-                if (details.vote_count) {
-                    mensagem += ` (${formatarNumero(details.vote_count)} votos)`;
-                }
-                mensagem += `\n${'★'.repeat(estrelas)}${'☆'.repeat(5 - estrelas)}\n`;
+                if (details.vote_count) mensagem += ` (${formatarNumero(details.vote_count)} votos)`;
+                mensagem += `\n${'★'.repeat(est)}${'☆'.repeat(5 - est)}\n`;
             }
-            
-            // Gêneros
-            if (details.genres?.length > 0) {
-                mensagem += `🎭 *Gêneros:* ${details.genres.map(g => g.name).join(', ')}\n`;
-            }
-            
-            // Diretor
+            if (details.genres?.length) mensagem += `🎭 *Gêneros:* ${details.genres.map(g => g.name).join(', ')}\n`;
             if (details.credits?.crew) {
-                const director = details.credits.crew.find(p => p.job === 'Director');
-                if (director) {
-                    mensagem += `🎥 *Diretor:* ${director.name}\n`;
-                }
+                const dir = details.credits.crew.find(p => p.job === 'Director');
+                if (dir) mensagem += `🎥 *Diretor:* ${dir.name}\n`;
             }
-            
-            // Elenco principal
-            if (details.credits?.cast?.length > 0) {
+            if (details.credits?.cast?.length) {
                 const elenco = details.credits.cast.slice(0, 4).map(a => a.name).join(', ');
                 mensagem += `👥 *Elenco:* ${elenco}${details.credits.cast.length > 4 ? '...' : ''}\n`;
             }
-            
-            // Produção
-            if (details.production_companies?.length > 0) {
-                mensagem += `🏢 *Produção:* ${details.production_companies[0].name}\n`;
-            }
-            
-            // Orçamento e receita
-            if (details.budget > 0) {
-                mensagem += `💰 *Orçamento:* $${formatarDinheiro(details.budget)}\n`;
-            }
-            if (details.revenue > 0) {
-                mensagem += `📈 *Receita:* $${formatarDinheiro(details.revenue)}\n`;
-            }
-            
-            // Status
-            if (details.status) {
-                mensagem += `📊 *Status:* ${traduzirStatus(details.status)}\n`;
-            }
-            
-            // Tagline
-            if (details.tagline) {
-                mensagem += `\n💬 *"${details.tagline}"*\n`;
-            }
-            
-            // Link
-            mensagem += `\n🔗 *Mais info:* https://www.themoviedb.org/movie/${movieId}`;
-            
-            // Envia com poster
-            if (details.poster_path) {
-                const posterUrl = `https://image.tmdb.org/t/p/w500${details.poster_path}`;
-                await sock.sendMessage(fromJid, { 
-                    image: { url: posterUrl },
-                    caption: mensagem
-                }, { quoted: msg });
+            if (details.production_companies?.length) mensagem += `🏢 *Produção:* ${details.production_companies[0].name}\n`;
+            if (details.budget > 0) mensagem += `💰 *Orçamento:* $${formatarDinheiro(details.budget)}\n`;
+            if (details.revenue > 0) mensagem += `📈 *Receita:* $${formatarDinheiro(details.revenue)}\n`;
+            if (details.tagline) mensagem += `\n💬 *"${details.tagline}"*\n`;
+
+            /* ─────────── 4) Bloco Comando Play ─────────── */
+            if (cpResultado && cpResultado.servidores.length) {
+                mensagem += `\n🍿 *ASSISTIR — Comando Play* (clicável):\n`;
+                cpResultado.servidores.forEach((s, i) => {
+                    const melhor = s.resolvido && /watch\.brstream\.cc/i.test(s.resolvido.url) ? s.resolvido : (s.resolvido || s);
+                    mensagem += `▶️ ${cpResultado.servidores.length > 1 ? `${i + 1}) ` : ''}${melhor.url}\n`;
+                });
+                const dl = cpResultado.downloads && cpResultado.downloads[0];
+                if (dl) mensagem += `⬇️ *Download:* ${dl.url}\n`;
+                mensagem += `🔗 Página: https://comandoplay.tv/${cpResultado.melhor.slug}/\n`;
+            } else if (cpResultado) {
+                mensagem += `\n🍿 *${cpResultado.melhor.titulo}* está no Comando Play, mas sem servidor aberto agora.\n🔗 https://comandoplay.tv/${cpResultado.melhor.slug}/\n`;
             } else {
-                await sock.sendMessage(fromJid, { text: mensagem }, { quoted: msg });
+                mensagem += `\n🍿 Não achei este filme no Comando Play agora. Tente: !assistir ${details.original_title || query}\n`;
             }
-            
+            mensagem += `\n🔗 *Mais info:* https://www.themoviedb.org/movie/${movie.id}`;
+
+            /* ─────────── 5) Envio (poster + botões de escolha se ambíguo) ─────────── */
+            const posterUrl = details.poster_path ? `${TMDB_IMG}${details.poster_path}` : null;
+            const outros = (await safe(() => cp.buscar(query, 5))) || [];
+            const alternativas = outros
+                .filter(r => r.slug !== (cpResultado && cpResultado.melhor.slug))
+                .slice(0, 4);
+
+            if (!alternativas.length) {
+                if (posterUrl) {
+                    await sock.sendMessage(fromJid, { image: { url: posterUrl }, caption: mensagem }, { quoted: msg });
+                } else {
+                    await responder(mensagem);
+                }
+                return;
+            }
+
+            const botoes = alternativas.map(r => ({
+                id: `cmd:assistir ${r.slug}`,
+                label: corte(r.titulo, 22),
+            }));
+
+            if (posterUrl) {
+                await sendImageButtons(sock, fromJid, { url: posterUrl }, mensagem, botoes,
+                    'Outro filme? Toque num botão', { quoted: msg });
+            } else {
+                await sendButtons(sock, fromJid, mensagem, botoes, 'Outro filme? Toque num botão', { quoted: msg });
+            }
         } catch (error) {
             console.error("Erro no comando filme:", error.message);
-            await sock.sendMessage(fromJid, { 
-                text: "❌ Erro ao buscar o filme. Tente novamente."
-            });
+            await responder("❌ Erro ao buscar o filme. Tente novamente.");
         }
     }
 };
 
-// Funções auxiliares
+async function safe(fn) {
+    try { return await fn(); } catch { return null; }
+}
+
+function corte(s, n) {
+    s = String(s || '');
+    return s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s;
+}
+
 function formatarNumero(num) {
     if (!num) return "0";
     if (num >= 1000000) return (num / 1000000).toFixed(1).replace('.', ',') + 'M';
@@ -172,16 +185,4 @@ function formatarDinheiro(valor) {
     if (valor >= 1000000) return (valor / 1000000).toFixed(1) + 'M';
     if (valor >= 1000) return (valor / 1000).toFixed(1) + 'K';
     return valor.toString();
-}
-
-function traduzirStatus(status) {
-    const statusMap = {
-        'Released': 'Lançado',
-        'In Production': 'Em produção',
-        'Post Production': 'Pós-produção',
-        'Planned': 'Planejado',
-        'Rumored': 'Rumor',
-        'Canceled': 'Cancelado'
-    };
-    return statusMap[status] || status;
 }
